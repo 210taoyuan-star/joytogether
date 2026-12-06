@@ -75,7 +75,7 @@ function Grid({ items, onOpen }: { items: PhotoItem[]; onOpen: (p: PhotoItem) =>
 }
 
 /**
- * 分享或存到 LINE：支援系統分享的手機會跳出分享選單（可選 LINE 聊天室或 Keep）；
+ * 分享照片：支援系統分享的手機會跳出分享選單（LINE、WhatsApp、Messenger、Instagram、微信、Email、儲存到相簿等）；
  * 不支援時（例如部分 App 內建瀏覽器）打開大圖，讓使用者長按儲存或分享。
  */
 async function sharePhoto(id: string, title: string): Promise<'shared' | 'opened'> {
@@ -129,7 +129,7 @@ function Lightbox({ p, onClose, onRemoved }: { p: PhotoItem; onClose: () => void
           <div className="row between">
             <button className="link danger" onClick={() => setAsk(true)}>{p.mine ? t('photoDelete') : t('photoHasMe')}</button>
             {p.status === 'ok' && (
-              <button className="btn line small" onClick={() => void sharePhoto(p.id, t('albumTitle')).then((r) => setHint(r === 'opened'))}>
+              <button className="btn primary small" onClick={() => void sharePhoto(p.id, t('albumTitle')).then((r) => setHint(r === 'opened'))}>
                 {t('photoShareLine')}
               </button>
             )}
