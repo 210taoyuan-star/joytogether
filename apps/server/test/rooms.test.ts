@@ -177,3 +177,68 @@ test('名字含違規字會換成預設名字', async () => {
   assert.equal(cleanName('白痴王', '玩家'), '玩家');
   assert.equal(cleanName('小美', '玩家'), '小美');
 });
+
+function threeHumans(m: RoomManager) {
+  const { room, player: host } = m.create('Host', 'zh');
+  const a = m.join(room.code, 'Amy', 'zh');
+  const b = m.join(room.code, 'Ben', 'zh');
+  assert.ok(!('error' in a) && !('error' in b));
+  m.host(room.code, host.id, { op: 'selectGame', gameId: 'gratitude' });
+  return { room, host, a: a.player, b: b.player };
+}
+
+test('玩家可以中途退出這一場：留在房間觀戰，遊戲不再等他', () => {
+  const { m, view, last } = setup();
+  const { room, host, b } = threeHumans(m);
+  m.sitOut(room.code, b.id);
+  assert.deepEqual(last(b.id), { t: 'error', code: 'not_running' });
+  m.host(room.code, host.id, { op: 'start' });
+  m.sitOut(room.code, b.id);
+  assert.equal(room.players.length, 3);
+  assert.equal(view(b.id).players.find((p) => p.id === b.id)!.spectator, true);
+  const ids = (room.state as { players: { id: string }[] }).players.map((p) => p.id);
+  assert.ok(!ids.includes(b.id));
+  m.action(room.code, b.id, 'x1', { type: 'submit', value: '謝謝' });
+  assert.deepEqual(last(b.id), { t: 'error', code: 'spectator' });
+});
+
+test('主持人可以中途重新開始或結束；重新開始時退出的人回來一起玩', () => {
+  const { m, last } = setup();
+  const { room, host, a, b } = threeHumans(m);
+  m.host(room.code, host.id, { op: 'restart' });
+  assert.deepEqual(last(host.id), { t: 'error', code: 'not_running' });
+  m.host(room.code, host.id, { op: 'start' });
+  const session = room.session;
+  m.sitOut(room.code, b.id);
+  m.host(room.code, a.id, { op: 'restart' });
+  assert.deepEqual(last(a.id), { t: 'error', code: 'host_only' });
+  m.host(room.code, host.id, { op: 'restart' });
+  assert.equal(room.phase, 'RUNNING');
+  assert.equal(room.session, session + 1);
+  assert.equal(room.players.find((p) => p.id === b.id)!.spectator, false);
+  assert.equal((room.state as { players: unknown[] }).players.length, 3);
+  m.host(room.code, host.id, { op: 'end' });
+  assert.equal(room.phase, 'RESULTS');
+});
+
+test('倒數計時：最長 25 分鐘，時間到自動結束看結果', () => {
+  const { m, view, last, runBots, advance } = setup();
+  const { room, host } = threeHumans(m);
+  m.host(room.code, host.id, { op: 'setTimer', minutes: 26 });
+  assert.deepEqual(last(host.id), { t: 'error', code: 'bad_timer' });
+  m.host(room.code, host.id, { op: 'setTimer', minutes: 5 });
+  assert.deepEqual(view(host.id).timer, { minutes: 5, leftMs: null });
+  m.host(room.code, host.id, { op: 'start' });
+  assert.equal(view(host.id).timer.leftMs, 300_000);
+  m.host(room.code, host.id, { op: 'setTimer', minutes: 10 });
+  assert.deepEqual(last(host.id), { t: 'error', code: 'game_running' });
+  advance(300_000);
+  runBots();
+  assert.equal(room.phase, 'RESULTS');
+  assert.equal(view(host.id).timer.leftMs, null);
+  // 不限時就不排計時器
+  m.host(room.code, host.id, { op: 'setTimer', minutes: 0 });
+  m.host(room.code, host.id, { op: 'start' });
+  runBots();
+  assert.equal(room.phase, 'RUNNING');
+});

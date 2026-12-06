@@ -36,6 +36,10 @@ export interface Room {
   recentActionIds: string[];
   /** 本房間累計排行榜：每場計分遊戲結束時加總。AI 另外標示。 */
   board: Record<string, BoardEntry>;
+  /** 主持人設定的每場時間（分鐘，0 = 不限時，最長 MAX_MINUTES）。 */
+  minutes: number;
+  /** 這一場的結束時間；沒有限時或不在進行中時為 null。 */
+  endsAt: number | null;
 }
 
 export interface BoardEntry {
@@ -71,6 +75,8 @@ export interface RoomView {
   players: PlayerView[];
   game: unknown;
   board: BoardRow[];
+  /** 倒數計時：minutes = 設定，leftMs = 這一場剩下的毫秒（不限時或未開始為 null）。 */
+  timer: { minutes: number; leftMs: number | null };
   /** 只給本人：這場要不要先看廣告、免費場次還剩幾次。 */
   me: { ad: { seconds: number; since: number } | null; quota: { used: number; free: number; left: number } | null };
 }
@@ -96,10 +102,16 @@ export type HostOp =
   | { op: 'addBot' }
   | { op: 'kick'; playerId: unknown }
   | { op: 'start' }
+  | { op: 'restart' }
+  | { op: 'end' }
+  | { op: 'setTimer'; minutes: unknown }
   | { op: 'lobby' };
 
 export const CAPACITY = 8; // 免費主持方案單場上限，AI 也占座位
 export const MAX_BOTS = 4;
+/** 每場最長 25 分鐘；主持人可以選的時間。 */
+export const MAX_MINUTES = 25;
+export const TIMER_CHOICES = [0, 3, 5, 10, 15, 20, 25];
 const HOST_HANDOVER_MS = 60_000;
 const ROOM_IDLE_MS = 3 * 60 * 60_000;
 const EMPTY_ROOM_MS = 30 * 60_000;
@@ -137,6 +149,7 @@ export class RoomManager {
   schedule: NonNullable<ManagerOptions['schedule']>;
   botDelay: () => number;
   botTimers = new Map<string, () => void>();
+  clockTimers = new Map<string, () => void>();
   ent: Entitlements | null;
 
   constructor(opts: ManagerOptions) {
@@ -163,6 +176,7 @@ export class RoomManager {
     const room: Room = {
       code, hostId: player.id, lang, gameId: 'commonGround', gameOptions: {}, phase: 'LOBBY',
       players: [player], state: null, session: 0, capacity: CAPACITY, createdAt: t, lastActive: t, recentActionIds: [], board: {},
+      minutes: 0, endsAt: null,
     };
     this.rooms.set(code, room);
     return { room, player };
@@ -248,22 +262,32 @@ export class RoomManager {
       }
       case 'start': {
         if (room.phase === 'RUNNING') return this.err(playerId, 'game_running');
-        const game = GAMES[room.gameId];
-        // 需要真人表達的遊戲，AI 玩家這一場改為觀戰
-        for (const p of room.players) p.spectator = !!game.humansOnly && p.isBot;
-        const playing = room.players.filter((p) => !p.spectator);
-        if (playing.length < game.minPlayers) return this.err(playerId, 'need_players');
-        if (playing.length > game.maxPlayers) return this.err(playerId, 'too_many_players');
-        const refs: PlayerRef[] = playing.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot }));
-        room.state = game.init(refs, this.ctx(room), room.gameOptions);
-        room.phase = 'RUNNING';
-        this.chargePlays(room, playing);
-        if (game.isOver(room.state)) this.finish(room);
-        room.session += 1;
-        room.recentActionIds = [];
+        const e = this.begin(room, true);
+        if (e) return this.err(playerId, e);
+        break;
+      }
+      case 'restart': {
+        // 進行中重新開始同一個遊戲：同一場不再扣免費場次
+        if (room.phase !== 'RUNNING') return this.err(playerId, 'not_running');
+        const e = this.begin(room, false);
+        if (e) return this.err(playerId, e);
+        break;
+      }
+      case 'end': {
+        // 提前結束：直接看結果（已得的分數照算）
+        if (room.phase !== 'RUNNING') return this.err(playerId, 'not_running');
+        this.finish(room);
+        break;
+      }
+      case 'setTimer': {
+        if (room.phase === 'RUNNING') return this.err(playerId, 'game_running');
+        const m = Number(msg.minutes);
+        if (!Number.isInteger(m) || m < 0 || m > MAX_MINUTES) return this.err(playerId, 'bad_timer');
+        room.minutes = m;
         break;
       }
       case 'lobby': {
+        this.stopClock(room);
         room.phase = 'LOBBY';
         room.state = null;
         for (const p of room.players) p.ad = null;
@@ -273,6 +297,69 @@ export class RoomManager {
       default:
         return this.err(playerId, 'bad_action');
     }
+    this.broadcast(room);
+    this.scheduleBots(room);
+  }
+
+  /** 開始（或重新開始）目前選的遊戲。回傳錯誤代碼，成功回傳 null。 */
+  begin(room: Room, charge: boolean): string | null {
+    const game = GAMES[room.gameId];
+    // 需要真人表達的遊戲，AI 玩家這一場改為觀戰；中途退出的人重新開始時一起回來
+    const spect = room.players.map((p) => p.spectator);
+    for (const p of room.players) p.spectator = !!game.humansOnly && p.isBot;
+    const playing = room.players.filter((p) => !p.spectator);
+    const fail = playing.length < game.minPlayers ? 'need_players' : playing.length > game.maxPlayers ? 'too_many_players' : null;
+    if (fail) {
+      room.players.forEach((p, i) => (p.spectator = spect[i]));
+      return fail;
+    }
+    const refs: PlayerRef[] = playing.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot }));
+    room.state = game.init(refs, this.ctx(room), room.gameOptions);
+    room.phase = 'RUNNING';
+    if (charge) this.chargePlays(room, playing);
+    room.session += 1;
+    room.recentActionIds = [];
+    this.startClock(room);
+    if (game.isOver(room.state)) this.finish(room);
+    return null;
+  }
+
+  /** 倒數計時：時間到就結束這一場，直接看結果。 */
+  startClock(room: Room): void {
+    this.stopClock(room);
+    if (room.minutes <= 0) return;
+    const ms = room.minutes * 60_000;
+    room.endsAt = this.now() + ms;
+    const session = room.session;
+    const cancel = this.schedule(() => {
+      this.clockTimers.delete(room.code);
+      if (!this.rooms.has(room.code) || room.phase !== 'RUNNING' || room.session !== session) return;
+      this.finish(room);
+      this.broadcast(room);
+      this.scheduleBots(room);
+    }, ms);
+    this.clockTimers.set(room.code, cancel);
+  }
+
+  stopClock(room: Room): void {
+    this.clockTimers.get(room.code)?.();
+    this.clockTimers.delete(room.code);
+    room.endsAt = null;
+  }
+
+  /** 玩家中途退出這一場：留在房間觀戰，下一場（或重新開始）再一起玩。 */
+  sitOut(code: string, playerId: string): void {
+    const room = this.rooms.get(code);
+    const p = room?.players.find((x) => x.id === playerId);
+    if (!room || !p) return;
+    if (room.phase !== 'RUNNING') return this.err(playerId, 'not_running');
+    if (p.spectator) return;
+    p.spectator = true;
+    p.ad = null;
+    const game = GAMES[room.gameId];
+    if (game.onPlayerLeft) room.state = game.onPlayerLeft(room.state, playerId);
+    if (game.isOver(room.state)) this.finish(room);
+    this.touch(room);
     this.broadcast(room);
     this.scheduleBots(room);
   }
@@ -355,6 +442,7 @@ export class RoomManager {
       players: room.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, connected: p.isBot || p.connected, spectator: p.spectator })),
       game: room.state === null ? null : game.view(room.state, me && !me.spectator ? playerId : null),
       board: this.boardRows(room),
+      timer: { minutes: room.minutes, leftMs: room.phase === 'RUNNING' && room.endsAt !== null ? Math.max(0, room.endsAt - this.now()) : null },
       me: {
         ad: me?.ad && this.ent ? { seconds: this.ent.adSeconds, since: me.ad.since } : null,
         quota: me?.userId && this.ent ? this.ent.quota(me.userId) : null,
@@ -390,6 +478,8 @@ export class RoomManager {
   deleteRoom(code: string): void {
     this.botTimers.get(code)?.();
     this.botTimers.delete(code);
+    this.clockTimers.get(code)?.();
+    this.clockTimers.delete(code);
     this.rooms.delete(code);
   }
 
@@ -441,6 +531,7 @@ export class RoomManager {
   /** 遊戲結束：進入結果畫面，並把本場分數加進房間排行榜（每場只加一次）。 */
   finish(room: Room): void {
     if (room.phase !== 'RUNNING') return;
+    this.stopClock(room);
     room.phase = 'RESULTS';
     const scores = GAMES[room.gameId].scores?.(room.state);
     if (!scores) return;

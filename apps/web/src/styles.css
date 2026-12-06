@@ -330,3 +330,9 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 .adgate { text-align: center; }
 .adbox { height: 140px; border-radius: 14px; background: repeating-linear-gradient(45deg, var(--line), var(--line) 12px, transparent 12px, transparent 24px); display: grid; place-items: center; font-size: 32px; font-weight: 800; color: var(--muted); margin-bottom: 10px; }
 .adgate .btn.big { margin-top: 14px; }
+
+/* 倒數計時與中途退出 */
+.countdown { margin: 0 auto 12px; width: fit-content; padding: 6px 16px; border-radius: 999px; background: var(--line); font-variant-numeric: tabular-nums; }
+.countdown b { font-size: 1.15em; margin-left: 4px; }
+.countdown.warn { background: #ffe1dc; color: #b3261e; }
+.quitbar { display: flex; justify-content: center; margin-top: 10px; }

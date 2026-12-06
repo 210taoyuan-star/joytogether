@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { GAMES, GAME_GROUPS, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
@@ -230,7 +230,7 @@ function AdGate({ ad, onDone }: { ad: { seconds: number; since: number }; onDone
 function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang: () => void }) {
   const { t } = useT();
   const isHost = room.hostId === room.you;
-  const [confirm, setConfirm] = useState<null | 'leave' | 'end'>(null);
+  const [confirm, setConfirm] = useState<null | 'leave' | 'end' | 'restart' | 'sitOut'>(null);
   const names = Object.fromEntries(room.players.map((p) => [p.id, p.name]));
   const nameOf = (id: string | null | undefined) => (id ? names[id] ?? '—' : '—');
   const View = GAME_VIEWS[room.gameId];
@@ -253,6 +253,7 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
         <Lobby conn={conn} room={room} isHost={isHost} />
       ) : (
         <>
+          {room.phase === 'RUNNING' && room.timer.leftMs !== null && <Countdown room={room} />}
           {me?.spectator && <p className="notice">{t('watching')}</p>}
           <View view={room.game} room={room} isHost={isHost} act={conn.act} nameOf={nameOf} />
           {room.phase === 'RESULTS' && <RoomBoard room={room} />}
@@ -264,8 +265,16 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
                   <button className="btn ghost" onClick={() => conn.host('lobby')}>{t('changeGame')}</button>
                 </>
               ) : (
-                <button className="btn ghost small" onClick={() => setConfirm('end')}>{t('endGame')}</button>
+                <>
+                  <button className="btn ghost small" onClick={() => setConfirm('restart')}>{t('restartGame')}</button>
+                  <button className="btn ghost small" onClick={() => setConfirm('end')}>{t('endGame')}</button>
+                </>
               )}
+            </div>
+          )}
+          {room.phase === 'RUNNING' && me && !me.spectator && (
+            <div className="quitbar">
+              <button className="link" onClick={() => setConfirm('sitOut')}>{t('sitOut')}</button>
             </div>
           )}
         </>
@@ -275,10 +284,11 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
 
       {confirm && (
         <Confirm
-          text={t(confirm === 'leave' ? 'confirmLeave' : 'confirmEnd')}
+          text={t(({ leave: 'confirmLeave', end: 'confirmEnd', restart: 'confirmRestart', sitOut: 'confirmSitOut' } as const)[confirm])}
           onYes={() => {
             if (confirm === 'leave') conn.leave();
-            else conn.host('lobby');
+            else if (confirm === 'sitOut') conn.sitOut();
+            else conn.host(confirm);
             setConfirm(null);
           }}
           onNo={() => setConfirm(null)}
@@ -355,6 +365,22 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
 
       <RoomBoard room={room} />
 
+      <section className="card">
+        <h2>{t('timerTitle')}</h2>
+        {isHost ? (
+          <div className="chips">
+            {TIMER_CHOICES.map((m) => (
+              <button key={m} className={`chip ${room.timer.minutes === m ? 'on' : ''}`} onClick={() => conn.host('setTimer', { minutes: m })}>
+                {m === 0 ? t('timerOff') : t('timerMin', m)}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="muted">{room.timer.minutes === 0 ? t('timerOff') : t('timerMin', room.timer.minutes)}</p>
+        )}
+        <p className="hint">{t('timerNote')}</p>
+      </section>
+
       {isHost ? (
         <div className="startbar">
           {short && <p className="hint">{t('needPlayers', game.minPlayers)}</p>}
@@ -364,6 +390,28 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
       ) : (
         <p className="waiting">{t('waitHost')}</p>
       )}
+    </div>
+  );
+}
+
+/** 倒數計時：伺服器給剩下的毫秒，畫面每秒更新；時間到由伺服器結束這一場。 */
+/** 主持人可以選的每場時間（分鐘），和伺服器 TIMER_CHOICES 一致；0 = 不限時，最長 25。 */
+const TIMER_CHOICES = [0, 3, 5, 10, 15, 20, 25];
+
+function Countdown({ room }: { room: RoomView }) {
+  const { t } = useT();
+  const deadline = useMemo(() => Date.now() + (room.timer.leftMs ?? 0), [room]);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const h = setInterval(() => setNow(Date.now()), 500);
+    return () => clearInterval(h);
+  }, []);
+  const left = Math.max(0, Math.ceil((deadline - now) / 1000));
+  const mm = Math.floor(left / 60);
+  const ss = String(left % 60).padStart(2, '0');
+  return (
+    <div className={`countdown ${left <= 60 ? 'warn' : ''}`} role="timer" aria-label={t('timeLeft')}>
+      ⏱ {t('timeLeft')} <b>{mm}:{ss}</b>
     </div>
   );
 }

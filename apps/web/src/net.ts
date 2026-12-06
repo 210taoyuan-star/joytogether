@@ -178,6 +178,7 @@ export function useConnection(lang: Lang) {
     create: (name: string) => send({ t: 'create', name }),
     join: (code: string, name: string) => send({ t: 'join', code, name }),
     leave: () => send({ t: 'leave' }),
+    sitOut: () => send({ t: 'sitOut' }),
     host: (op: string, extra: Record<string, unknown> = {}) => send({ t: 'host', op, ...extra }),
     act: (action: Record<string, unknown>) => send({ t: 'action', id: uid(), action }),
   };

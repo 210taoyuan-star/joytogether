@@ -295,6 +295,8 @@ wss.on('connection', (ws: Alive, req: http.IncomingMessage) => {
         return manager.host(bound.code, bound.playerId, msg as unknown as HostOp);
       case 'action':
         return manager.action(bound.code, bound.playerId, msg.id, msg.action);
+      case 'sitOut':
+        return manager.sitOut(bound.code, bound.playerId);
       case 'adDone':
         return manager.adDone(bound.code, bound.playerId);
       default:
