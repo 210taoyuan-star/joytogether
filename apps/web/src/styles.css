@@ -379,3 +379,24 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 .phadmin img { width: 100%; border-radius: 8px; }
 .chips.tabs { margin: 10px 0; }
 .topactions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+
+/* 簽到與抽獎 */
+.card.attend { max-height: 90vh; overflow: auto; width: min(560px, 96vw); text-align: left; }
+.stats { display: flex; gap: 10px; margin: 8px 0 12px; }
+.stats div { flex: 1; text-align: center; padding: 10px; border-radius: 12px; background: var(--line); }
+.stats b { display: block; font-size: 1.8rem; }
+.stats span { font-size: .85rem; opacity: .75; }
+.verifybox { text-align: center; padding: 12px; border: 2px dashed var(--line); border-radius: 14px; margin: 8px 0; }
+.verifybox .row.center { justify-content: center; gap: 18px; align-items: center; }
+.qr { width: 200px; height: 200px; image-rendering: pixelated; background: #fff; border-radius: 8px; }
+.verifybox .bigcode { letter-spacing: .2em; }
+.attendlist, .histlist { list-style: none; padding: 0; display: grid; gap: 6px; margin: 12px 0; }
+.attendlist li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.attendlist .num { width: 26px; text-align: right; opacity: .6; }
+.tag.ok { background: #d8f2e4; }
+.histlist .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; margin: 4px 0; }
+.histlist .bar span { display: block; height: 100%; background: #1d9e8a; }
+.notice.banner { display: block; width: 100%; border: 0; cursor: pointer; margin: 8px 0; }
+.drawreveal .card { text-align: center; width: min(420px, 92vw); }
+.spinname { font-size: 2.4rem; font-weight: 800; padding: 28px 0; }
+.winners { list-style: none; padding: 0; font-size: 1.8rem; font-weight: 800; display: grid; gap: 6px; }

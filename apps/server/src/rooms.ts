@@ -1,5 +1,5 @@
 // 房間狀態機：LOBBY → RUNNING → RESULTS → (重開為新場次)。伺服器裁決，客戶端只呈現。
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { GAMES, isGameId, moderate } from '../../../packages/game-rules/src/index.ts';
 import type { Ctx, GameId, Lang, PlayerRef, Rng } from '../../../packages/game-rules/src/index.ts';
 
@@ -46,7 +46,45 @@ export interface Room {
   photoCall: number | null;
   /** 相簿有變動就加一，客戶端看到就重新讀相簿。 */
   photoRev: number;
+  /** 聚會名稱（簽到紀錄用，例如「週五小組」）。 */
+  eventName: string;
+  /** 簽到：每位真人第一次進房就算出席，離開也保留紀錄。 */
+  checkins: Checkin[];
+  /** 抽獎紀錄（最新在最後）。 */
+  draws: Draw[];
+  /** 現場驗證：開啟後要輸入主持人螢幕上每 30 秒換一次的驗證碼才算出席。 */
+  verifyOn: boolean;
+  verifySecret: Buffer;
+  /** 每位玩家最近的驗證嘗試時間（防止亂猜）。 */
+  verifyTries: Map<string, number[]>;
 }
+
+export interface Checkin {
+  pid: string;
+  userId: string | null;
+  name: string;
+  at: number;
+  /** 已確認在現場（輸入驗證碼，或沒開現場驗證時進房即算）。 */
+  verified: boolean;
+}
+
+/** 驗證碼每 30 秒換一次；上一組在換碼後還能用 30 秒，避免剛好換碼時打不進去。 */
+export const VERIFY_WINDOW_MS = 30_000;
+/** 每位玩家每分鐘最多試幾次驗證碼。 */
+export const VERIFY_TRIES_PER_MIN = 5;
+
+export interface Draw {
+  no: number;
+  prize: string;
+  winners: { pid: string; name: string }[];
+  poolSize: number;
+  /** 動畫要跑的名字：只有這次有資格抽的人（最多 30 個）。 */
+  pool: string[];
+  at: number;
+}
+
+/** 每次最多抽幾位。 */
+export const MAX_WINNERS = 10;
 
 export interface BoardEntry {
   name: string;
@@ -85,6 +123,19 @@ export interface RoomView {
   /** 倒數計時：minutes = 設定，leftMs = 這一場剩下的毫秒（不限時或未開始為 null）。 */
   timer: { minutes: number; leftMs: number | null };
   photo: { call: number | null; rev: number };
+  /** 出席：人數大家都看得到；名單只給主持人。 */
+  attendance: {
+    eventName: string;
+    total: number;
+    verified: number;
+    present: number;
+    list: { pid: string; name: string; at: number; here: boolean; verified: boolean }[] | null;
+    myNo: number | null;
+    myVerified: boolean;
+    /** 現場驗證：on 大家都知道；code 只給主持人。 */
+    verify: { on: boolean; code: string | null; leftMs: number | null };
+  };
+  draws: Draw[];
   /** 只給本人：這場要不要先看廣告、免費場次還剩幾次。 */
   me: { ad: { seconds: number; since: number } | null; quota: { used: number; free: number; left: number } | null };
 }
@@ -114,6 +165,10 @@ export type HostOp =
   | { op: 'end' }
   | { op: 'setTimer'; minutes: unknown }
   | { op: 'photoCall' }
+  | { op: 'eventName'; name: unknown }
+  | { op: 'verifyMode'; on: unknown }
+  | { op: 'unverify'; playerId: unknown }
+  | { op: 'draw'; prize?: unknown; count?: unknown; onlyPresent?: unknown; noRepeat?: unknown; includeHost?: unknown }
   | { op: 'lobby' };
 
 export const CAPACITY = 8; // 免費主持方案單場上限，AI 也占座位
@@ -148,6 +203,11 @@ export interface ManagerOptions {
   schedule?: (fn: () => void, ms: number) => () => void;
   botDelay?: () => number;
   entitlements?: Entitlements;
+  /** 抽獎用亂數（預設用加密等級亂數，公平）；測試可以注入。 */
+  drawRng?: Rng;
+  /** 有人簽到或聚會名稱改變時通知（存進資料庫）。 */
+  onCheckin?: (room: Room, c: Checkin) => void;
+  onEventName?: (room: Room) => void;
 }
 
 export class RoomManager {
@@ -159,9 +219,16 @@ export class RoomManager {
   botDelay: () => number;
   botTimers = new Map<string, () => void>();
   clockTimers = new Map<string, () => void>();
+  codeTimers = new Map<string, () => void>();
   ent: Entitlements | null;
+  drawRng: Rng;
+  onCheckin: NonNullable<ManagerOptions['onCheckin']>;
+  onEventName: NonNullable<ManagerOptions['onEventName']>;
 
   constructor(opts: ManagerOptions) {
+    this.drawRng = opts.drawRng ?? (() => randomInt(0, 2 ** 32) / 2 ** 32);
+    this.onCheckin = opts.onCheckin ?? (() => {});
+    this.onEventName = opts.onEventName ?? (() => {});
     this.send = opts.send;
     this.rng = opts.rng ?? Math.random;
     this.now = opts.now ?? Date.now;
@@ -185,9 +252,11 @@ export class RoomManager {
     const room: Room = {
       code, hostId: player.id, lang, gameId: 'commonGround', gameOptions: {}, phase: 'LOBBY',
       players: [player], state: null, session: 0, capacity: CAPACITY, createdAt: t, lastActive: t, recentActionIds: [], board: {},
-      minutes: 0, endsAt: null, photoCall: null, photoRev: 0,
+      minutes: 0, endsAt: null, photoCall: null, photoRev: 0, eventName: '', checkins: [], draws: [],
+      verifyOn: false, verifySecret: randomBytes(16), verifyTries: new Map(),
     };
     this.rooms.set(code, room);
+    this.checkin(room, player);
     return { room, player };
   }
 
@@ -202,6 +271,7 @@ export class RoomManager {
     player.userId = userId;
     player.spectator = room.phase === 'RUNNING';
     room.players.push(player);
+    this.checkin(room, player);
     this.touch(room);
     this.broadcast(room);
     return { room, player };
@@ -295,6 +365,36 @@ export class RoomManager {
         room.minutes = m;
         break;
       }
+      case 'eventName': {
+        const raw = typeof msg.name === 'string' ? msg.name : '';
+        const name = cleanName(raw.length > 20 ? [...raw].slice(0, 20).join('') : raw, '').slice(0, 40);
+        if (raw.trim() && !name) return this.err(playerId, 'blocked_content');
+        room.eventName = [...name].slice(0, 20).join('');
+        this.onEventName(room);
+        break;
+      }
+      case 'verifyMode': {
+        room.verifyOn = msg.on === true;
+        // 打開現場驗證：除了主持人，大家都要重新輸入驗證碼
+        for (const c of room.checkins) {
+          c.verified = !room.verifyOn || c.pid === room.hostId;
+          this.onCheckin(room, c);
+        }
+        this.scheduleCodeTick(room);
+        break;
+      }
+      case 'unverify': {
+        const c = room.checkins.find((x) => x.pid === msg.playerId);
+        if (!c || c.pid === room.hostId) return this.err(playerId, 'bad_target');
+        c.verified = false;
+        this.onCheckin(room, c);
+        break;
+      }
+      case 'draw': {
+        const r = this.draw(room, msg);
+        if (typeof r === 'string') return this.err(playerId, r);
+        break;
+      }
       case 'photoCall': {
         room.photoCall = this.now();
         break;
@@ -358,6 +458,86 @@ export class RoomManager {
     this.clockTimers.get(room.code)?.();
     this.clockTimers.delete(room.code);
     room.endsAt = null;
+  }
+
+  /** 簽到：每位真人第一次進這個房間時記錄一次。 */
+  checkin(room: Room, p: Player): void {
+    if (p.isBot || room.checkins.some((c) => c.pid === p.id)) return;
+    const c: Checkin = { pid: p.id, userId: p.userId, name: p.name, at: this.now(), verified: !room.verifyOn || p.id === room.hostId };
+    room.checkins.push(c);
+    this.onCheckin(room, c);
+  }
+
+  /** 某個時間窗的驗證碼（4 位數），由房間密鑰算出，不用存。 */
+  verifyCode(room: Room, t = this.now()): string {
+    const win = Math.floor(t / VERIFY_WINDOW_MS);
+    const n = createHmac('sha256', room.verifySecret).update(String(win)).digest().readUInt32BE(0) % 10000;
+    return String(n).padStart(4, '0');
+  }
+
+  /** 玩家輸入主持人螢幕上的驗證碼：對了就算在現場。 */
+  verify(code: string, playerId: string, raw: unknown): void {
+    const room = this.rooms.get(code);
+    const c = room?.checkins.find((x) => x.pid === playerId);
+    if (!room || !c) return;
+    if (!room.verifyOn || c.verified) return this.broadcast(room);
+    const t = this.now();
+    const tries = (room.verifyTries.get(playerId) ?? []).filter((x) => x > t - 60_000);
+    if (tries.length >= VERIFY_TRIES_PER_MIN) return this.err(playerId, 'too_many_tries');
+    tries.push(t);
+    room.verifyTries.set(playerId, tries);
+    const guess = typeof raw === 'string' ? raw.replace(/\D/g, '') : '';
+    if (guess !== this.verifyCode(room, t) && guess !== this.verifyCode(room, t - VERIFY_WINDOW_MS)) return this.err(playerId, 'bad_verify_code');
+    c.verified = true;
+    this.onCheckin(room, c);
+    this.broadcast(room);
+  }
+
+  /** 現場驗證開著時，每到換碼時間通知主持人畫面更新。 */
+  scheduleCodeTick(room: Room): void {
+    this.codeTimers.get(room.code)?.();
+    this.codeTimers.delete(room.code);
+    if (!room.verifyOn) return;
+    const wait = VERIFY_WINDOW_MS - (this.now() % VERIFY_WINDOW_MS) + 50;
+    const cancel = this.schedule(() => {
+      this.codeTimers.delete(room.code);
+      if (!this.rooms.has(room.code) || !room.verifyOn) return;
+      this.broadcast(room);
+      this.scheduleCodeTick(room);
+    }, wait);
+    this.codeTimers.set(room.code, cancel);
+  }
+
+  /** 目前在場（還在房間而且連線中）的簽到者。 */
+  presentIds(room: Room): Set<string> {
+    return new Set(room.players.filter((p) => !p.isBot && p.connected).map((p) => p.id));
+  }
+
+  /**
+   * 電腦抽獎：從簽到名單抽出得獎者。用加密等級亂數、不放回抽樣，結果大家都看得到並留下紀錄。
+   * 只做免費參加的抽獎。回傳錯誤代碼或抽獎結果。
+   */
+  draw(room: Room, msg: { prize?: unknown; count?: unknown; onlyPresent?: unknown; noRepeat?: unknown; includeHost?: unknown }): Draw | string {
+    const prize = typeof msg.prize === 'string' ? [...msg.prize.trim()].slice(0, 20).join('') : '';
+    if (prize && !moderate(prize).ok) return 'blocked_content';
+    const count = Number(msg.count ?? 1);
+    if (!Number.isInteger(count) || count < 1 || count > MAX_WINNERS) return 'bad_draw';
+    const here = this.presentIds(room);
+    const won = new Set(room.draws.flatMap((d) => d.winners.map((w) => w.pid)));
+    const pool = room.checkins.filter(
+      (c) => (!room.verifyOn || c.verified) && (msg.onlyPresent === false || here.has(c.pid)) && (msg.noRepeat === false || !won.has(c.pid)) && (msg.includeHost === true || c.pid !== room.hostId),
+    );
+    if (pool.length === 0) return 'no_one_to_draw';
+    const picks = pool.slice();
+    const n = Math.min(count, picks.length);
+    for (let i = 0; i < n; i++) {
+      const j = i + Math.floor(this.drawRng() * (picks.length - i));
+      [picks[i], picks[j]] = [picks[j], picks[i]];
+    }
+    const d: Draw = { no: room.draws.length + 1, prize, winners: picks.slice(0, n).map((c) => ({ pid: c.pid, name: c.name })), poolSize: pool.length, pool: pool.slice(0, 30).map((c) => c.name), at: this.now() };
+    room.draws.push(d);
+    if (room.draws.length > 50) room.draws.shift();
+    return d;
   }
 
   /** 玩家設定自己允不允許入鏡（大合照前會問）。 */
@@ -473,6 +653,27 @@ export class RoomManager {
       game: room.state === null ? null : game.view(room.state, me && !me.spectator ? playerId : null),
       board: this.boardRows(room),
       photo: { call: room.photoCall, rev: room.photoRev },
+      attendance: (() => {
+        const here = this.presentIds(room);
+        const no = room.checkins.findIndex((c) => c.pid === playerId);
+        const isHost = playerId === room.hostId;
+        const t = this.now();
+        return {
+          eventName: room.eventName,
+          total: room.checkins.length,
+          verified: room.checkins.filter((c) => c.verified).length,
+          present: room.checkins.filter((c) => here.has(c.pid)).length,
+          list: isHost ? room.checkins.map((c) => ({ pid: c.pid, name: c.name, at: c.at, here: here.has(c.pid), verified: c.verified })) : null,
+          myNo: no >= 0 ? no + 1 : null,
+          myVerified: no >= 0 && room.checkins[no].verified,
+          verify: {
+            on: room.verifyOn,
+            code: isHost && room.verifyOn ? this.verifyCode(room, t) : null,
+            leftMs: isHost && room.verifyOn ? VERIFY_WINDOW_MS - (t % VERIFY_WINDOW_MS) : null,
+          },
+        };
+      })(),
+      draws: room.draws,
       timer: { minutes: room.minutes, leftMs: room.phase === 'RUNNING' && room.endsAt !== null ? Math.max(0, room.endsAt - this.now()) : null },
       me: {
         ad: me?.ad && this.ent ? { seconds: this.ent.adSeconds, since: me.ad.since } : null,
@@ -511,6 +712,8 @@ export class RoomManager {
     this.botTimers.delete(code);
     this.clockTimers.get(code)?.();
     this.clockTimers.delete(code);
+    this.codeTimers.get(code)?.();
+    this.codeTimers.delete(code);
     this.rooms.delete(code);
   }
 

@@ -33,6 +33,13 @@ const manager = new RoomManager({
     quota: (u) => store.quota(u),
     adSeconds: AD_SECONDS,
   },
+  onCheckin(room, c) {
+    const host = room.players.find((p) => p.id === room.hostId);
+    store.saveCheckin({ roomKey: `${room.code}:${room.createdAt}`, roomCode: room.code, hostUserId: host?.userId ?? null, eventName: room.eventName, pid: c.pid, userId: c.userId, name: c.name, verified: c.verified, at: c.at });
+  },
+  onEventName(room) {
+    store.setEventName(`${room.code}:${room.createdAt}`, room.eventName);
+  },
   send(playerId: string, msg: Outgoing) {
     const ws = sockets.get(playerId);
     if (ws && ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
@@ -280,6 +287,12 @@ function isAdmin(req: http.IncomingMessage): boolean {
 async function api(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): Promise<void> {
   if (await photoApi(req, res, pathname)) return;
   if (req.method === 'GET' && pathname === '/api/v1/me') return json(res, 200, publicUser(ensureUser(req, res)));
+  if (req.method === 'GET' && pathname === '/api/v1/attendance') return json(res, 200, { items: store.attendanceHistory(ensureUser(req, res).id) });
+  if (req.method === 'GET' && pathname.startsWith('/api/v1/attendance/')) {
+    const key = decodeURIComponent(pathname.slice('/api/v1/attendance/'.length));
+    if (!/^\d{4,5}:\d+$/.test(key)) return json(res, 404, { code: 'not_found' });
+    return json(res, 200, { items: store.attendanceList(ensureUser(req, res).id, key) });
+  }
   if (req.method === 'GET' && pathname === '/api/v1/suggestions/mine') return json(res, 200, { items: store.mySuggestions(ensureUser(req, res).id) });
   if (req.method === 'GET' && pathname === '/api/v1/admin/suggestions') {
     if (!isAdmin(req)) return json(res, 403, { code: 'admin_only' });
@@ -460,6 +473,8 @@ wss.on('connection', (ws: Alive, req: http.IncomingMessage) => {
         return manager.host(bound.code, bound.playerId, msg as unknown as HostOp);
       case 'action':
         return manager.action(bound.code, bound.playerId, msg.id, msg.action);
+      case 'verifyCode':
+        return manager.verify(bound.code, bound.playerId, msg.code);
       case 'photoConsent':
         return manager.photoConsent(bound.code, bound.playerId, msg.ok);
       case 'sitOut':

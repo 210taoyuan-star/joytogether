@@ -83,6 +83,19 @@ CREATE TABLE IF NOT EXISTS photos (
 );
 CREATE INDEX IF NOT EXISTS idx_photos_room ON photos(room_key, created_at);
 CREATE INDEX IF NOT EXISTS idx_photos_status ON photos(status, created_at);
+CREATE TABLE IF NOT EXISTS attendance (
+  room_key TEXT NOT NULL,
+  pid TEXT NOT NULL,
+  room_code TEXT NOT NULL,
+  host_user_id TEXT,
+  event_name TEXT NOT NULL DEFAULT '',
+  user_id TEXT,
+  name TEXT NOT NULL,
+  verified INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (room_key, pid)
+);
+CREATE INDEX IF NOT EXISTS idx_attendance_host ON attendance(host_user_id, at);
 CREATE TABLE IF NOT EXISTS photo_blocks (
   hash TEXT NOT NULL,
   user_id TEXT NOT NULL,
@@ -428,5 +441,38 @@ export class Store {
     this.db.prepare("DELETE FROM photos WHERE expires_at <= ? OR status IN ('removed','blocked')").run(t);
     this.db.prepare('DELETE FROM album_members WHERE joined_at <= ? AND room_key NOT IN (SELECT room_key FROM photos)').run(t - PHOTO_DAYS * 86_400_000);
     return ids;
+  }
+
+  /* ---------- 簽到出席 ---------- */
+
+  /** 記錄或更新一筆簽到（同一場同一人只有一筆）。 */
+  saveCheckin(c: { roomKey: string; roomCode: string; hostUserId: string | null; eventName: string; pid: string; userId: string | null; name: string; verified: boolean; at: number }): void {
+    this.db
+      .prepare(
+        `INSERT INTO attendance (room_key, pid, room_code, host_user_id, event_name, user_id, name, verified, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(room_key, pid) DO UPDATE SET verified = excluded.verified, event_name = excluded.event_name, name = excluded.name`,
+      )
+      .run(c.roomKey, c.pid, c.roomCode, c.hostUserId, c.eventName, c.userId, c.name, c.verified ? 1 : 0, c.at);
+  }
+
+  setEventName(roomKey: string, name: string): void {
+    this.db.prepare('UPDATE attendance SET event_name = ? WHERE room_key = ?').run(name, roomKey);
+  }
+
+  /** 主持人的出席歷史：每場聚會一列，最新在前；同名聚會可以看出席變化。 */
+  attendanceHistory(hostUserId: string): { roomKey: string; eventName: string; date: number; total: number; verified: number }[] {
+    return this.db
+      .prepare(
+        `SELECT room_key AS roomKey, MAX(event_name) AS eventName, MIN(at) AS date, COUNT(*) AS total, SUM(verified) AS verified
+         FROM attendance WHERE host_user_id = ? GROUP BY room_key ORDER BY date DESC LIMIT 100`,
+      )
+      .all(hostUserId) as { roomKey: string; eventName: string; date: number; total: number; verified: number }[];
+  }
+
+  /** 某一場的出席名單（只給那場的主持人）。 */
+  attendanceList(hostUserId: string, roomKey: string): { name: string; at: number; verified: boolean }[] {
+    return (this.db.prepare('SELECT name, at, verified FROM attendance WHERE host_user_id = ? AND room_key = ? ORDER BY at').all(hostUserId, roomKey) as { name: string; at: number; verified: number }[]).map(
+      (r) => ({ name: r.name, at: r.at, verified: r.verified === 1 }),
+    );
   }
 }

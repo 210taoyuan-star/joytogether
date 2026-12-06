@@ -242,3 +242,77 @@ test('倒數計時：最長 25 分鐘，時間到自動結束看結果', () => {
   runBots();
   assert.equal(room.phase, 'RUNNING');
 });
+
+test('簽到：進房就算出席，離開也留紀錄；名單只給主持人', () => {
+  const { m, view } = setup();
+  const { room, player: host } = m.create('Host', 'zh');
+  const a = m.join(room.code, 'Amy', 'zh');
+  const b = m.join(room.code, 'Ben', 'zh');
+  assert.ok(!('error' in a) && !('error' in b));
+  m.host(room.code, host.id, { op: 'addBot' });
+  m.leave(room.code, b.player.id);
+  const hv = view(host.id).attendance;
+  assert.equal(hv.total, 3); // AI 不算
+  assert.equal(hv.present, 2);
+  assert.equal(hv.list!.find((c) => c.name === 'Ben')!.here, false);
+  const av = view(a.player.id).attendance;
+  assert.equal(av.list, null);
+  assert.equal(av.myNo, 2);
+  assert.equal(av.verify.code, null);
+});
+
+test('現場驗證：需要時才開；要輸入當下的驗證碼，每分鐘最多試 5 次', () => {
+  const { m, view, last, advance } = setup();
+  const { room, player: host } = m.create('Host', 'zh');
+  const a = m.join(room.code, 'Amy', 'zh');
+  assert.ok(!('error' in a));
+  assert.equal(view(host.id).attendance.verify.on, false);
+  assert.equal(view(a.player.id).attendance.myVerified, true); // 沒開時進房即算
+  m.host(room.code, host.id, { op: 'verifyMode', on: true });
+  const code = view(host.id).attendance.verify.code!;
+  assert.match(code, /^\d{4}$/);
+  assert.equal(view(a.player.id).attendance.myVerified, false);
+  const wrong = code === '0000' ? '1111' : '0000';
+  for (let i = 0; i < 5; i++) m.verify(room.code, a.player.id, wrong);
+  assert.deepEqual(last(a.player.id), { t: 'error', code: 'bad_verify_code' });
+  m.verify(room.code, a.player.id, code);
+  assert.deepEqual(last(a.player.id), { t: 'error', code: 'too_many_tries' });
+  advance(61_000);
+  const fresh = m.verifyCode(room);
+  m.verify(room.code, a.player.id, fresh);
+  assert.equal(view(a.player.id).attendance.myVerified, true);
+  assert.equal(view(host.id).attendance.verified, 2);
+  m.host(room.code, host.id, { op: 'unverify', playerId: a.player.id });
+  assert.equal(view(host.id).attendance.verified, 1);
+  // 換碼後上一組還能用 30 秒，再舊的就不行
+  const old = m.verifyCode(room);
+  advance(30_000);
+  m.verify(room.code, a.player.id, old);
+  assert.equal(view(a.player.id).attendance.myVerified, true);
+});
+
+test('電腦抽獎：只抽簽到的真人；可排除主持人、離開的人、已得獎與未驗證的人', () => {
+  const { m, view, last } = setup();
+  const { room, player: host } = m.create('Host', 'zh');
+  const ps = ['A', 'B', 'C', 'D'].map((n) => m.join(room.code, n, 'zh')).map((r) => (assert.ok(!('error' in r)), r.player));
+  m.host(room.code, host.id, { op: 'addBot' });
+  m.leave(room.code, ps[3].id);
+  m.host(room.code, host.id, { op: 'draw', count: 11 });
+  assert.deepEqual(last(host.id), { t: 'error', code: 'bad_draw' });
+  m.host(room.code, host.id, { op: 'draw', prize: '咖啡券', count: 2 });
+  const d1 = view(host.id).draws[0];
+  assert.equal(d1.poolSize, 3); // A B C（不含主持人、AI、已離開的 D）
+  assert.ok(!d1.pool.includes('Host') && d1.pool.length === 3); // 動畫只跑有資格的名字
+  assert.equal(d1.winners.length, 2);
+  assert.equal(new Set(d1.winners.map((w) => w.pid)).size, 2);
+  m.host(room.code, host.id, { op: 'draw', count: 5 });
+  const d2 = view(ps[0].id).draws[1];
+  assert.equal(d2.poolSize, 1); // 不重複得獎
+  m.host(room.code, host.id, { op: 'draw', count: 1 });
+  assert.deepEqual(last(host.id), { t: 'error', code: 'no_one_to_draw' });
+  m.host(room.code, host.id, { op: 'draw', count: 10, noRepeat: false, onlyPresent: false, includeHost: true });
+  assert.equal(view(host.id).draws[2].poolSize, 5);
+  m.host(room.code, host.id, { op: 'verifyMode', on: true });
+  m.host(room.code, host.id, { op: 'draw', count: 10, noRepeat: false, includeHost: true });
+  assert.deepEqual(view(host.id).draws[3].winners.map((w) => w.name), ['Host']); // 開了現場驗證：只抽已驗證的
+});

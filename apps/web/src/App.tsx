@@ -13,6 +13,7 @@ import type { GameProps } from './games/common.ts';
 import { Avatar } from './Avatar.tsx';
 import { SuggestForm, AdminPage } from './Suggest.tsx';
 import { AlbumPanel, MyAlbums, PhotoCallPrompt } from './Album.tsx';
+import { AttendancePanel, DrawPanel, DrawReveal, PENDING_VERIFY, VerifyBanner, useAutoVerify } from './Attendance.tsx';
 
 const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
   guessNumber: GuessNumber,
@@ -90,6 +91,16 @@ function Home({ conn, onLang }: { conn: Conn; onLang: () => void }) {
   const { t } = useT();
   const [name, setName] = useState(readName);
   const [code, setCode] = useState(() => new URLSearchParams(location.search).get('room')?.replace(/\D/g, '').slice(0, 5) ?? '');
+  // QR 碼上的現場驗證碼：先存著，進房後自動送出
+  useEffect(() => {
+    const v = new URLSearchParams(location.search).get('v')?.replace(/\D/g, '').slice(0, 4);
+    if (!v) return;
+    try {
+      sessionStorage.setItem(PENDING_VERIFY, v);
+    } catch {
+      /* ignore */
+    }
+  }, []);
   const remember = () => {
     try {
       localStorage.setItem('joy.name', name.trim());
@@ -244,6 +255,9 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
   const isHost = room.hostId === room.you;
   const [confirm, setConfirm] = useState<null | 'leave' | 'end' | 'restart' | 'sitOut'>(null);
   const [album, setAlbum] = useState(false);
+  const [attend, setAttend] = useState(false);
+  const [drawOpen, setDrawOpen] = useState(false);
+  useAutoVerify(conn, room);
   const names = Object.fromEntries(room.players.map((p) => [p.id, p.name]));
   const nameOf = (id: string | null | undefined) => (id ? names[id] ?? '—' : '—');
   const View = GAME_VIEWS[room.gameId];
@@ -257,6 +271,8 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
           <b>{room.code}</b>
         </div>
         <div className="topactions">
+          <button className="link" onClick={() => setAttend(true)}>✅ {t('attendOpen')} {room.attendance.total}</button>
+          <button className="link" onClick={() => setDrawOpen(true)}>🎁 {t('drawOpen')}</button>
           <button className="link" onClick={() => setAlbum(true)}>📷 {t('albumOpen')}</button>
           <button className="link" onClick={onLang}>{t('langSwitch')}</button>
           <button className="link" onClick={() => setConfirm('leave')}>{t('leave')}</button>
@@ -294,6 +310,10 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
         </>
       )}
 
+      <VerifyBanner room={room} onOpen={() => setAttend(true)} />
+      {attend && <AttendancePanel conn={conn} room={room} isHost={isHost} onClose={() => setAttend(false)} />}
+      {drawOpen && <DrawPanel conn={conn} room={room} isHost={isHost} onClose={() => setDrawOpen(false)} />}
+      <DrawReveal room={room} />
       {album && <AlbumPanel conn={conn} room={room} isHost={isHost} onClose={() => setAlbum(false)} />}
       <PhotoCallPrompt conn={conn} room={room} />
       {room.me.ad && room.phase === 'RUNNING' && <AdGate key={room.me.ad.since} ad={room.me.ad} onDone={conn.adDone} />}
