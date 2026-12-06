@@ -406,7 +406,14 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
 
       {isHost ? (
         <div className="startbar">
-          {short && <p className="hint">{t('needPlayers', game.minPlayers)}</p>}
+          {short && (
+            <div className="notice warnbox">
+              <p>{game.humansOnly ? t('needHumans', game.minPlayers, seated) : t('needPlayers', game.minPlayers)}</p>
+              {!game.humansOnly && room.players.length < room.capacity && (
+                <button className="btn ghost small" onClick={() => conn.host('addBot')}>+ {t('addBot')}</button>
+              )}
+            </div>
+          )}
           {tooMany && <p className="hint">{t('tooManyPlayers', game.maxPlayers)}</p>}
           <button className="btn primary big" disabled={short || tooMany} onClick={() => conn.host('start')}>{t('start')}</button>
         </div>

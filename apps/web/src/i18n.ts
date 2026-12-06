@@ -35,6 +35,10 @@ const S = {
   offlineTag: { zh: '離線', en: 'Offline' },
   watching: { zh: '下一場加入', en: 'Joins next game' },
   addBot: { zh: '加入 AI 玩家', en: 'Add AI player' },
+  needHumans: {
+    zh: (n: number, have: number) => `這個遊戲只限真人，至少要 ${n} 人（現在 ${have} 人）。請朋友用房號或分享連結加入。`,
+    en: (n: number, have: number) => `Real people only: needs at least ${n} (now ${have}). Invite friends with the room code or link.`,
+  },
   botNote: { zh: 'AI 玩家會清楚標示「AI」，也會占一個座位。', en: 'AI players are labeled “AI” and take a seat.' },
   kick: { zh: '請離開', en: 'Remove' },
   pickGame: { zh: '選一個遊戲', en: 'Pick a game' },
