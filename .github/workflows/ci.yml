@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Smoke test (start server, check health)
+        run: |
+          PORT=8787 npm start &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8787/healthz && exit 0; sleep 1; done
+          echo "server did not start"; exit 1

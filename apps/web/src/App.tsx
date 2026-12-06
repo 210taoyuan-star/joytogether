@@ -1,0 +1,418 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { GAMES, GAME_GROUPS, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
+import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
+import { useConnection, type Conn, type RoomView } from './net.ts';
+import { GuessNumber } from './games/GuessNumber.tsx';
+import { Wheel } from './games/Wheel.tsx';
+import { CommonGround } from './games/CommonGround.tsx';
+import { AiQuiz } from './games/AiQuiz.tsx';
+import { PartyGame } from './games/PartyGame.tsx';
+import { DateDice } from './games/DateDice.tsx';
+import { Ranking } from './games/Ranking.tsx';
+import type { GameProps } from './games/common.ts';
+import { Avatar } from './Avatar.tsx';
+
+const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
+  guessNumber: GuessNumber,
+  wheel: Wheel,
+  commonGround: CommonGround,
+  aiQuiz: AiQuiz,
+  majority: PartyGame,
+  whoMost: PartyGame,
+  twoTruths: PartyGame,
+  estimate: PartyGame,
+  caption: PartyGame,
+  story: PartyGame,
+  knowMe: PartyGame,
+  values: PartyGame,
+  pairs: PartyGame,
+  festQuiz: PartyGame,
+  couple: PartyGame,
+  dateDice: DateDice,
+};
+
+export function App() {
+  const [lang, setLang] = useState<Lang>(initialLang);
+  const conn = useConnection(lang);
+  const toggleLang = () => {
+    const l = lang === 'zh' ? 'en' : 'zh';
+    setLang(l);
+    saveLang(l);
+    document.documentElement.lang = l === 'zh' ? 'zh-Hant' : 'en';
+  };
+  return (
+    <LangCtx.Provider value={lang}>
+      <div className="app">
+        {conn.room ? <RoomScreen conn={conn} room={conn.room} onLang={toggleLang} /> : <Home conn={conn} onLang={toggleLang} />}
+        <StatusBar conn={conn} />
+      </div>
+    </LangCtx.Provider>
+  );
+}
+
+function StatusBar({ conn }: { conn: Conn }) {
+  const { t, terr } = useT();
+  return (
+    <div className="toasts" aria-live="polite">
+      {conn.status === 'closed' && <div className="toast warn">{t('reconnecting')}</div>}
+      {conn.error && (
+        <button className="toast err" onClick={conn.clearError}>
+          {terr(conn.error)}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- 首頁 ---------------- */
+
+function readName(): string {
+  try {
+    return localStorage.getItem('joy.name') ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function Home({ conn, onLang }: { conn: Conn; onLang: () => void }) {
+  const { t } = useT();
+  const [name, setName] = useState(readName);
+  const [code, setCode] = useState(() => new URLSearchParams(location.search).get('room')?.replace(/\D/g, '').slice(0, 5) ?? '');
+  const remember = () => {
+    try {
+      localStorage.setItem('joy.name', name.trim());
+    } catch {
+      /* ignore */
+    }
+  };
+  const busy = conn.status !== 'open';
+  const invited = code.length >= 4;
+
+  return (
+    <main className="home">
+      <header className="topbar">
+        <Logo />
+        <button className="link" onClick={onLang}>{t('langSwitch')}</button>
+      </header>
+      <section className="hero">
+        <h1>{t('appName')}</h1>
+        <p>{t('tagline')}</p>
+        <HeroArt />
+      </section>
+
+      <section className="card form">
+        <label htmlFor="name">{t('yourName')}</label>
+        <input id="name" value={name} maxLength={12} placeholder={t('namePh')} onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
+
+        {invited ? (
+          <>
+            <button className="btn primary big" disabled={busy} onClick={() => (remember(), conn.join(code, name))}>
+              {t('join')} {t('room')} {code}
+            </button>
+            <div className="or">{t('or')}</div>
+            <button className="btn ghost" disabled={busy} onClick={() => (remember(), conn.create(name))}>{t('createRoom')}</button>
+          </>
+        ) : (
+          <>
+            <button className="btn primary big" disabled={busy} onClick={() => (remember(), conn.create(name))}>{t('createRoom')}</button>
+            <p className="hint">{t('createHint')}</p>
+            <div className="or">{t('or')}</div>
+            <label htmlFor="code">{t('joinTitle')}</label>
+            <form className="row" onSubmit={(e) => (e.preventDefault(), remember(), conn.join(code, name))}>
+              <input id="code" inputMode="numeric" pattern="[0-9]*" value={code} placeholder={t('codePh')} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 5))} />
+              <button className="btn secondary" disabled={busy || code.length < 4}>{t('join')}</button>
+            </form>
+          </>
+        )}
+        {busy && <p className="hint">{t('connecting')}</p>}
+      </section>
+      {conn.notice === 'kicked' && <p className="notice">{t('kicked')}</p>}
+    </main>
+  );
+}
+
+/* ---------------- 房間 ---------------- */
+
+function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang: () => void }) {
+  const { t } = useT();
+  const isHost = room.hostId === room.you;
+  const [confirm, setConfirm] = useState<null | 'leave' | 'end'>(null);
+  const names = Object.fromEntries(room.players.map((p) => [p.id, p.name]));
+  const nameOf = (id: string | null | undefined) => (id ? names[id] ?? '—' : '—');
+  const View = GAME_VIEWS[room.gameId];
+  const me = room.players.find((p) => p.id === room.you);
+
+  return (
+    <main className="room">
+      <header className="topbar">
+        <div className="roomcode">
+          <span>{t('room')}</span>
+          <b>{room.code}</b>
+        </div>
+        <div className="topactions">
+          <button className="link" onClick={onLang}>{t('langSwitch')}</button>
+          <button className="link" onClick={() => setConfirm('leave')}>{t('leave')}</button>
+        </div>
+      </header>
+
+      {room.phase === 'LOBBY' ? (
+        <Lobby conn={conn} room={room} isHost={isHost} />
+      ) : (
+        <>
+          {me?.spectator && <p className="notice">{t('watching')}</p>}
+          <View view={room.game} room={room} isHost={isHost} act={conn.act} nameOf={nameOf} />
+          {room.phase === 'RESULTS' && <RoomBoard room={room} />}
+          {isHost && (
+            <div className="hostbar">
+              {room.phase === 'RESULTS' ? (
+                <>
+                  <button className="btn primary" onClick={() => conn.host('start')}>{t('playAgain')}</button>
+                  <button className="btn ghost" onClick={() => conn.host('lobby')}>{t('changeGame')}</button>
+                </>
+              ) : (
+                <button className="btn ghost small" onClick={() => setConfirm('end')}>{t('endGame')}</button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {confirm && (
+        <Confirm
+          text={t(confirm === 'leave' ? 'confirmLeave' : 'confirmEnd')}
+          onYes={() => {
+            if (confirm === 'leave') conn.leave();
+            else conn.host('lobby');
+            setConfirm(null);
+          }}
+          onNo={() => setConfirm(null)}
+        />
+      )}
+    </main>
+  );
+}
+
+function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boolean }) {
+  const { t, tx } = useT();
+  const game = GAMES[room.gameId];
+  const seated = game.humansOnly ? room.players.filter((p) => !p.isBot).length : room.players.length;
+  const short = seated < game.minPlayers;
+  const tooMany = seated > game.maxPlayers;
+
+  return (
+    <div className="lobby">
+      <ShareCard code={room.code} />
+
+      <section className="card">
+        <div className="cardhead">
+          <h2>{t('players')}</h2>
+          <span className="muted">{t('seats', room.players.length, room.capacity)}</span>
+        </div>
+        <ul className="players">
+          {room.players.map((p) => (
+            <li key={p.id} className={p.connected ? '' : 'off'}>
+              <Avatar name={p.name} bot={p.isBot} />
+              <span className="pname">{p.name}</span>
+              {p.isBot && <span className="tag ai">AI</span>}
+              {p.id === room.hostId && <span className="tag host">{t('host')}</span>}
+              {p.id === room.you && <span className="tag me">{t('you')}</span>}
+              {!p.connected && <span className="tag">{t('offlineTag')}</span>}
+              {isHost && p.id !== room.you && (
+                <button className="link danger" onClick={() => conn.host('kick', { playerId: p.id })}>{t('kick')}</button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {isHost && (
+          <>
+            <button className="btn ghost small" disabled={room.players.length >= room.capacity} onClick={() => conn.host('addBot')}>+ {t('addBot')}</button>
+            <p className="hint">{t('botNote')}</p>
+          </>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>{isHost ? t('pickGame') : t('nowPlaying')}</h2>
+        {isHost ? (
+          <div className="games">
+            {GAME_GROUPS.map((g) => (
+              <div key={g.name.en} className="gamegroup">
+                <h3>{tx(g.name)}</h3>
+                {g.ids.map((id) => (
+                  <button key={id} className={`gamecard g-${id} ${room.gameId === id ? 'on' : ''}`} aria-pressed={room.gameId === id} onClick={() => conn.host('selectGame', { gameId: id })}>
+                    <b>{tx(GAMES[id].name)}</b>
+                    <span>{tx(GAMES[id].desc)}</span>
+                    {GAMES[id].humansOnly && <span className="humans">{t('humansOnly')}</span>}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className={`gamecard g-${room.gameId} on static`}>
+            <b>{tx(game.name)}</b>
+            <span>{tx(game.desc)}</span>
+          </div>
+        )}
+        {isHost && <GameOptions conn={conn} room={room} />}
+      </section>
+
+      <RoomBoard room={room} />
+
+      {isHost ? (
+        <div className="startbar">
+          {short && <p className="hint">{t('needPlayers', game.minPlayers)}</p>}
+          {tooMany && <p className="hint">{t('tooManyPlayers', game.maxPlayers)}</p>}
+          <button className="btn primary big" disabled={short || tooMany} onClick={() => conn.host('start')}>{t('start')}</button>
+        </div>
+      ) : (
+        <p className="waiting">{t('waitHost')}</p>
+      )}
+    </div>
+  );
+}
+
+function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
+  const { t, tx } = useT();
+  const opts = room.gameOptions;
+  const set = (o: Record<string, unknown>) => conn.host('selectGame', { gameId: room.gameId, options: { ...opts, ...o } });
+  const chips = (label: string, key: string, items: [string | number, string][], def: string | number) => (
+    <div className="opts">
+      <span className="muted">{label}</span>
+      <div className="chips">
+        {items.map(([v, l]) => (
+          <button key={String(v)} className={`chip ${(opts[key] ?? def) === v ? 'on' : ''}`} onClick={() => set({ [key]: v })}>{l}</button>
+        ))}
+      </div>
+    </div>
+  );
+  switch (room.gameId) {
+    case 'commonGround':
+      return chips(t('optRounds'), 'rounds', [[3, '3'], [5, '5'], [8, '8']], 5);
+    case 'aiQuiz':
+      return chips(t('optCategory'), 'category', [['all', t('optAll')], ...(['myth', 'can', 'privacy', 'scam'] as const).map((c): [string, string] => [c, tx(AI_CATEGORY_NAMES[c])])], 'all');
+    case 'majority':
+    case 'whoMost':
+    case 'estimate':
+    case 'pairs':
+      return chips(t('optRounds'), 'rounds', [[3, '3'], [5, '5'], [8, '8']], room.gameId === 'majority' || room.gameId === 'estimate' ? 6 : 5);
+    case 'caption':
+      return chips(t('optRounds'), 'rounds', [[1, '1'], [3, '3'], [5, '5']], 3);
+    case 'story':
+      return chips(t('optLaps'), 'rounds', [[1, '1'], [2, '2'], [3, '3']], 2);
+    case 'festQuiz':
+      return chips(t('optPack'), 'pack', (['festival', 'bible'] as const).map((k): [string, string] => [k, tx(TRIVIA_PACK_NAMES[k])]), 'festival');
+    case 'values':
+      return (
+        <>
+          {chips(t('optDeck'), 'deck', [['general', t('deckGeneral')], ['church', t('deckChurch')]], 'general')}
+          {chips(t('optPick'), 'pick', [[3, '3'], [5, '5']], 3)}
+        </>
+      );
+    case 'couple':
+      return chips(t('optLevel'), 'level', [['light', t('levelLight')], ['deep', t('levelDeep')]], 'light');
+    case 'wheel':
+      return chips(t('optPreset'), 'preset', [['questions', t('whPresetQuestions')], ['challenges', t('whPresetChallenges')], ['players', t('whPresetPlayers')]], 'questions');
+    default:
+      return null;
+  }
+}
+
+function RoomBoard({ room }: { room: RoomView }) {
+  const { t } = useT();
+  if (!room.board.length) return null;
+  return (
+    <section className="card">
+      <Ranking title={t('boardTitle')} board you={room.you} rows={room.board.map((r) => ({ id: r.id, name: r.name, isBot: r.isBot, score: r.points, rank: r.rank, wins: r.wins, games: r.games }))} />
+      <p className="hint">{t('boardNote')}</p>
+    </section>
+  );
+}
+
+function ShareCard({ code }: { code: string }) {
+  const { t } = useT();
+  const [copied, setCopied] = useState(false);
+  const url = `${location.origin}/?room=${code}`;
+  const text = t('inviteText', code, url);
+  useEffect(() => {
+    if (!copied) return;
+    const h = setTimeout(() => setCopied(false), 1800);
+    return () => clearTimeout(h);
+  }, [copied]);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      window.prompt(t('copyLink'), url);
+    }
+  };
+  const canShare = typeof navigator.share === 'function';
+  return (
+    <section className="card share">
+      <h2>{t('invite')}</h2>
+      <div className="bigcode" aria-label={`${t('room')} ${code}`}>{code}</div>
+      <p className="hint">{t('inviteHint')}</p>
+      <div className="row wrap">
+        <a className="btn line" href={`https://line.me/R/share?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">{t('shareLine')}</a>
+        <button className="btn ghost" onClick={copy}>{copied ? t('copied') : t('copyLink')}</button>
+        {canShare && (
+          <button className="btn ghost" onClick={() => navigator.share({ text, url }).catch(() => {})}>{t('shareMore')}</button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Confirm({ text, onYes, onNo }: { text: string; onYes: () => void; onNo: () => void }) {
+  const { t } = useT();
+  return (
+    <div className="modal" role="dialog" aria-modal="true" onClick={onNo}>
+      <div className="card" onClick={(e) => e.stopPropagation()}>
+        <p>{text}</p>
+        <div className="row">
+          <button className="btn ghost" onClick={onNo} autoFocus>{t('no')}</button>
+          <button className="btn primary" onClick={onYes}>{t('yes')}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Logo() {
+  return (
+    <span className="logo">
+      <svg viewBox="0 0 64 40" width="44" height="28" aria-hidden="true">
+        <circle cx="22" cy="20" r="18" fill="var(--coral)" />
+        <circle cx="42" cy="20" r="18" fill="var(--sun)" fillOpacity=".85" />
+      </svg>
+      <b>JoyTogether</b>
+    </span>
+  );
+}
+
+function HeroArt() {
+  const people = [
+    { x: 40, c: 'var(--coral)', h: 64 },
+    { x: 100, c: 'var(--teal)', h: 74 },
+    { x: 160, c: 'var(--sun)', h: 60 },
+    { x: 220, c: 'var(--plum)', h: 70 },
+    { x: 280, c: 'var(--coral)', h: 62 },
+  ];
+  return (
+    <svg className="heroart" viewBox="0 0 320 120" aria-hidden="true">
+      <ellipse cx="160" cy="112" rx="150" ry="8" fill="var(--shadow)" />
+      {people.map((p, i) => (
+        <g key={i} transform={`translate(${p.x} ${112 - p.h})`}>
+          <rect x="-18" y="22" width="36" height={p.h - 22} rx="16" fill={p.c} />
+          <circle cx="0" cy="12" r="13" fill={p.c} />
+          <circle cx="-4" cy="10" r="1.8" fill="var(--ink)" />
+          <circle cx="4" cy="10" r="1.8" fill="var(--ink)" />
+          <path d="M-4 16 Q0 20 4 16" stroke="var(--ink)" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+        </g>
+      ))}
+      <path d="M58 70 Q130 40 202 70" stroke="var(--ink)" strokeOpacity=".25" strokeWidth="2" fill="none" strokeDasharray="4 5" />
+      <path d="M118 66 Q190 36 262 66" stroke="var(--ink)" strokeOpacity=".25" strokeWidth="2" fill="none" strokeDasharray="4 5" />
+    </svg>
+  );
+}

@@ -1,0 +1,31 @@
+{
+  "name": "joytogether",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "JoyTogether MVP: icebreak and party games for real-life gatherings",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "dev": "node apps/server/src/server.ts --dev",
+    "build": "vite build",
+    "start": "node apps/server/src/server.ts",
+    "test": "node --test packages/game-rules/test/*.test.ts apps/server/test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/ws": "^8.5.13",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.0.0"
+  }
+}
