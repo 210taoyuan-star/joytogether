@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { GAMES, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
+import { GAMES, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
 import { GuessNumber } from './games/GuessNumber.tsx';
@@ -8,6 +8,7 @@ import { CommonGround } from './games/CommonGround.tsx';
 import { AiQuiz } from './games/AiQuiz.tsx';
 import { PartyGame } from './games/PartyGame.tsx';
 import { DateDice } from './games/DateDice.tsx';
+import { Bingo } from './games/Bingo.tsx';
 import { Ranking } from './games/Ranking.tsx';
 import type { GameProps } from './games/common.ts';
 import { Avatar } from './Avatar.tsx';
@@ -36,6 +37,29 @@ const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
   faith: PartyGame,
   spectrum: PartyGame,
   dateDice: DateDice,
+  bingo: Bingo,
+  heartCards: PartyGame,
+  timeMachine: PartyGame,
+  love36: PartyGame,
+  newYear: PartyGame,
+  lifeChoices: PartyGame,
+  dailyLove: PartyGame,
+  loveConnect: PartyGame,
+  ourFuture: PartyGame,
+  happiness: PartyGame,
+  geoQuiz: PartyGame,
+  wordQuiz: PartyGame,
+  idiomQuiz: PartyGame,
+  animalQuiz: PartyGame,
+  emojiQuiz: PartyGame,
+  bibleWho: PartyGame,
+  mathRush: PartyGame,
+  undercover: PartyGame,
+  taboo: PartyGame,
+  charades: PartyGame,
+  hotPotato: PartyGame,
+  auction: PartyGame,
+  clueHunt: PartyGame,
 };
 
 export function App() {
@@ -556,6 +580,50 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
       );
     case 'couple':
       return chips(t('optLevel'), 'level', [['light', t('levelLight')], ['deep', t('levelDeep')]], 'light');
+    case 'heartCards':
+      return (
+        <>
+          {chips(t('optLevel'), 'pack', [['light', t('levelLight')], ['deep', t('levelDeep')]], 'light')}
+          {chips(t('optRounds'), 'rounds', [[3, '3'], [5, '5'], [8, '8']], 5)}
+        </>
+      );
+    case 'love36':
+      return chips(t('optStage'), 'pack', [['s1', t('stageN', 1)], ['s2', t('stageN', 2)], ['s3', t('stageN', 3)]], 's1');
+    case 'timeMachine':
+    case 'newYear':
+    case 'lifeChoices':
+    case 'loveConnect':
+    case 'ourFuture':
+      return chips(t('optRounds'), 'rounds', [[3, '3'], [5, '5'], [8, '8']], 5);
+    case 'geoQuiz':
+    case 'wordQuiz':
+    case 'idiomQuiz':
+    case 'animalQuiz':
+    case 'emojiQuiz':
+    case 'bibleWho':
+      return chips(t('optRounds'), 'rounds', [[5, '5'], [8, '8'], [10, '10']], 8);
+    case 'mathRush':
+      return chips(t('optRounds'), 'rounds', [[5, '5'], [10, '10'], [20, '20']], 10);
+    case 'undercover':
+    case 'hotPotato':
+      return chips(t('optRounds'), 'rounds', [[1, '1'], [3, '3'], [5, '5']], 3);
+    case 'taboo':
+    case 'charades':
+      return chips(t('optTurns'), 'rounds', [[1, '1'], [2, '2'], [3, '3']], 1);
+    case 'auction':
+      return (
+        <>
+          {chips(t('optDeck'), 'deck', [['life', t('deckLife')], ['love', t('deckLove')]], 'life')}
+          {chips(t('optItems'), 'rounds', [[4, '4'], [6, '6'], [8, '8']], 6)}
+        </>
+      );
+    case 'clueHunt':
+      return (
+        <>
+          {chips(t('optDeck'), 'deck', (['general', 'family', 'christmas'] as const).map((k): [string, string] => [k, tx(CLUE_DECK_NAMES[k])]), 'general')}
+          {chips(t('optRounds'), 'rounds', [[6, '6'], [8, '8'], [12, '12']], 8)}
+        </>
+      );
     case 'wheel':
       return chips(t('optPreset'), 'preset', [['questions', t('whPresetQuestions')], ['challenges', t('whPresetChallenges')], ['players', t('whPresetPlayers')]], 'questions');
     default:

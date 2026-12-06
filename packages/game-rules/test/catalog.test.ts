@@ -11,7 +11,7 @@ test('找遊戲：每個遊戲都有預估時間；不篩選時全部列出', ()
 
 test('找遊戲：依目的、長度、人數、AI、關鍵字篩選', () => {
   const enc = GAME_GROUPS.findIndex((g) => g.name.zh === '鼓勵感恩');
-  assert.deepEqual(ids(filterGames(GAMES, GAME_GROUPS, { ...NO_FILTER, group: enc })), ['praise', 'gratitude']);
+  assert.deepEqual(ids(filterGames(GAMES, GAME_GROUPS, { ...NO_FILTER, group: enc })), ['praise', 'gratitude', 'newYear']);
   for (const id of ids(filterGames(GAMES, GAME_GROUPS, { ...NO_FILTER, length: 'short' }))) assert.ok(GAME_MINUTES[id as 'wheel'] <= 10);
   const two = ids(filterGames(GAMES, GAME_GROUPS, { ...NO_FILTER, seats: { all: 2, humans: 2 } }));
   assert.ok(two.includes('couple') && !two.includes('praise'));

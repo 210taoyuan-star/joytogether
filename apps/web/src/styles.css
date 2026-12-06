@@ -400,3 +400,23 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 .drawreveal .card { text-align: center; width: min(420px, 92vw); }
 .spinname { font-size: 2.4rem; font-weight: 800; padding: 28px 0; }
 .winners { list-style: none; padding: 0; font-size: 1.8rem; font-weight: 800; display: grid; gap: 6px; }
+
+/* ---------- 第三波：出價加減、線索尋寶棋盤、找人賓果 ---------- */
+.stepper { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.stepper .btn { min-width: 52px; padding: 8px 10px; }
+.stepval { min-width: 56px; text-align: center; font-size: 1.6rem; font-weight: 800; }
+.clueboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cluecell { padding: 10px 4px; border-radius: 10px; text-align: center; font-weight: 700; font-size: .9rem; background: var(--card); border: 2px solid color-mix(in srgb, currentColor 15%, transparent); }
+.cluecell.red { border-color: #d9534f; color: #b52b27; }
+.cluecell.blue { border-color: #3a7bd5; color: #1f5bb0; }
+.cluecell.treasure { border-color: #e0a800; color: #9a7300; }
+.cluecell.neutral { border-color: #b8b0a6; color: #6f675e; }
+.cluecell.open.red { background: #d9534f; color: #fff; }
+.cluecell.open.blue { background: #3a7bd5; color: #fff; }
+.cluecell.open.treasure { background: #f0c330; color: #3b2d00; }
+.cluecell.open.neutral { background: #d8d2ca; color: #4b443c; }
+.bingogrid { display: grid; gap: 6px; margin: 8px 0 14px; }
+.bingocell { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; border-radius: 12px; border: 2px solid color-mix(in srgb, currentColor 15%, transparent); background: var(--card); font-size: .78rem; line-height: 1.25; cursor: pointer; color: inherit; }
+.bingocell b { font-size: .8rem; color: var(--coral); }
+.bingocell.on { background: color-mix(in srgb, var(--coral) 14%, var(--card)); border-color: var(--coral); }
+.picker small { display: block; font-size: .7rem; }

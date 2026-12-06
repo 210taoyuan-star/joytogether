@@ -21,7 +21,30 @@ export type GameId =
   | 'pairs'
   | 'festQuiz'
   | 'couple'
-  | 'dateDice';
+  | 'dateDice'
+  | 'heartCards'
+  | 'timeMachine'
+  | 'love36'
+  | 'newYear'
+  | 'lifeChoices'
+  | 'dailyLove'
+  | 'loveConnect'
+  | 'ourFuture'
+  | 'happiness'
+  | 'geoQuiz'
+  | 'wordQuiz'
+  | 'idiomQuiz'
+  | 'animalQuiz'
+  | 'emojiQuiz'
+  | 'bibleWho'
+  | 'mathRush'
+  | 'undercover'
+  | 'taboo'
+  | 'charades'
+  | 'hotPotato'
+  | 'auction'
+  | 'bingo'
+  | 'clueHunt';
 
 /** Random number source in [0, 1). Server owns it; clients never decide outcomes. */
 export type Rng = () => number;

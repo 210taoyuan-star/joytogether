@@ -10,7 +10,7 @@ export type Label = Text | string;
 
 export type Input =
   | { kind: 'choice'; options: Label[]; mine: number | null; skip?: boolean }
-  | { kind: 'number'; mine: number | null; unit?: Label }
+  | { kind: 'number'; mine: number | null; unit?: Label; min?: number; max?: number }
   | { kind: 'text'; mine: string | null; max: number; placeholder?: Label }
   | { kind: 'player'; candidates: string[]; mine: string | null }
   | { kind: 'entry'; entries: { id: number; text: string }[]; mine: number | null }
@@ -26,6 +26,7 @@ export type Block =
   | { t: 'rows'; rows: { pids?: string[]; label?: Label; text: Label; value?: Label; good?: boolean; mine?: boolean }[] }
   | { t: 'story'; lines: { pid: string; text: string }[] }
   | { t: 'chips'; label: Label; items: Label[] }
+  | { t: 'board'; cells: { text: Label; color: string | null; open: boolean }[] }
   | { t: 'scores'; rows: { pid: string; score: number; rank: number; bot: boolean }[]; mine: { score: number; rank: number; of: number } | null };
 
 export interface StagedView {

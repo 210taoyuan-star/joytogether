@@ -121,14 +121,31 @@ function NumberInput({ input, submit, L }: { input: Extract<Input, { kind: 'numb
   const { t } = useT();
   const [val, setVal] = useState(input.mine === null ? '' : String(input.mine));
   const n = Number(val.replace(/,/g, ''));
-  const ok = val.trim() !== '' && Number.isFinite(n) && n > 0;
+  const hasMin = input.min !== undefined;
+  const inRange = hasMin ? n >= input.min! && (input.max === undefined || n <= input.max) && Number.isInteger(n) : n > 0;
+  const ok = val.trim() !== '' && Number.isFinite(n) && inRange;
+  const step = (d: number) => {
+    const cur = Number.isFinite(n) && val.trim() !== '' ? n : 0;
+    let next = cur + d;
+    if (hasMin) next = Math.max(input.min!, next);
+    if (input.max !== undefined) next = Math.min(input.max, next);
+    setVal(String(next));
+  };
   const onSubmit = (e: FormEvent) => (e.preventDefault(), ok && submit(n));
   return (
     <form className="answerform" onSubmit={onSubmit}>
+      {hasMin && (
+        <div className="stepper">
+          {[-10, -1].map((d) => <button key={d} type="button" className="btn ghost" onClick={() => step(d)}>{d}</button>)}
+          <span className="stepval">{val.trim() === '' ? 0 : val}</span>
+          {[1, 10].map((d) => <button key={d} type="button" className="btn ghost" onClick={() => step(d)}>+{d}</button>)}
+        </div>
+      )}
       <div className="row">
-        <input inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} placeholder={t('ptNumberPh')} aria-label={t('ptNumberPh')} />
+        <input inputMode={hasMin ? 'numeric' : 'decimal'} value={val} onChange={(e) => setVal(e.target.value)} placeholder={hasMin ? t('ptBidPh') : t('ptNumberPh')} aria-label={hasMin ? t('ptBidPh') : t('ptNumberPh')} />
         {input.unit && L(input.unit) && <span className="unit">{L(input.unit)}</span>}
       </div>
+      {input.max !== undefined && <p className="muted small center">{t('ptMax', input.max)}</p>}
       <button className="btn primary" disabled={!ok}>{t('ptSubmit')}</button>
       <Sent show={input.mine !== null} />
     </form>
@@ -311,6 +328,14 @@ function Blocks({ blocks, L, nameOf, isBot, you }: Ctx & { blocks: Block[] }) {
                   </li>
                 ))}
               </ul>
+            );
+          case 'board':
+            return (
+              <div key={k} className="clueboard">
+                {b.cells.map((c, i) => (
+                  <span key={i} className={`cluecell ${c.color ?? ''} ${c.open ? 'open' : ''}`}>{L(c.text)}</span>
+                ))}
+              </div>
             );
           case 'scores':
             return <Ranking key={k} rows={b.rows.map((r) => ({ id: r.pid, name: nameOf(r.pid), isBot: r.bot || isBot(r.pid), score: r.score, rank: r.rank }))} you={you} mine={b.mine} />;
