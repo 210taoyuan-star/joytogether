@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { GAMES, GAME_GROUPS, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
+import { GAMES, GAME_GROUPS, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
 import { GuessNumber } from './games/GuessNumber.tsx';
@@ -28,6 +28,7 @@ const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
   pairs: PartyGame,
   festQuiz: PartyGame,
   couple: PartyGame,
+  praise: PartyGame,
   dateDice: DateDice,
 };
 
@@ -399,6 +400,13 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
         <>
           {chips(t('optDeck'), 'deck', [['general', t('deckGeneral')], ['church', t('deckChurch')]], 'general')}
           {chips(t('optPick'), 'pick', [[3, '3'], [5, '5']], 3)}
+        </>
+      );
+    case 'praise':
+      return (
+        <>
+          {chips(t('optDeck'), 'pack', (['general', 'church'] as const).map((k): [string, string] => [k, tx(PRAISE_PACK_NAMES[k])]), 'general')}
+          {chips(t('optSpotlights'), 'rounds', [[3, '3'], [6, '6'], [12, t('optEveryone')]], 6)}
         </>
       );
     case 'couple':

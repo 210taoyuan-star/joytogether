@@ -130,6 +130,8 @@ const S = {
   optLaps: { zh: '每人接幾句', en: 'Lines per person' },
   optPack: { zh: '題庫', en: 'Question pack' },
   optDeck: { zh: '卡組', en: 'Deck' },
+  optSpotlights: { zh: '主角人數', en: 'Spotlights' },
+  optEveryone: { zh: '每個人', en: 'Everyone' },
   optPick: { zh: '選幾張', en: 'How many' },
   deckGeneral: { zh: '一般', en: 'General' },
   deckChurch: { zh: '教會小組', en: 'Church group' },

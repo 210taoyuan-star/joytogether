@@ -3,6 +3,7 @@ export type Text = { zh: string; en: string };
 
 export type GameId =
   | 'guessNumber'
+  | 'praise'
   | 'wheel'
   | 'commonGround'
   | 'aiQuiz'
