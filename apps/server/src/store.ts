@@ -2,7 +2,7 @@
 // 測試階段用 Node 內建 SQLite；介面集中在 Store 類別，正式環境換 PostgreSQL 時只改這一層。
 import { DatabaseSync } from 'node:sqlite';
 import { SUGGEST_PER_DAY, SUGGEST_STATUSES, screenSuggestion, type SuggestKind, type SuggestStatus } from './suggestions.ts';
-import { PHOTO_DAYS, PHOTOS_PER_ROOM } from './photos.ts';
+import { PHOTO_DAYS, PHOTOS_PER_ROOM, STRIKE_DAYS } from './photos.ts';
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 
 /** 一般玩家前三次實際開始的遊戲免費且免廣告；第四次起看獎勵廣告。 */
@@ -337,7 +337,7 @@ export class Store {
     };
   }
 
-  /** 記錄誰可以看這個房間的相簿（在房間裡的真人）；聚會結束後 30 天內還能從「我的相簿」打開。 */
+  /** 記錄誰可以看這個房間的相簿（在房間裡的真人）；照片保存期間（最多 1 天）還能從「我的相簿」打開。 */
   addAlbumMembers(roomKey: string, roomCode: string, userIds: string[]): void {
     const st = this.db.prepare('INSERT OR IGNORE INTO album_members (room_key, user_id, room_code, joined_at) VALUES (?, ?, ?, ?)');
     for (const u of userIds) st.run(roomKey, u, roomCode, this.now());
@@ -379,7 +379,7 @@ export class Store {
   /** 規則用的上傳者紀錄：通過的照片數、30 天內被擋次數。 */
   uploaderRecord(userId: string): { approved: number; strikes: number } {
     const approved = (this.db.prepare("SELECT COUNT(*) AS n FROM photos WHERE uploader_id = ? AND status = 'ok'").get(userId) as { n: number }).n;
-    const strikes = (this.db.prepare('SELECT COUNT(*) AS n FROM photo_blocks WHERE user_id = ? AND at > ?').get(userId, this.now() - PHOTO_DAYS * 86_400_000) as { n: number }).n;
+    const strikes = (this.db.prepare('SELECT COUNT(*) AS n FROM photo_blocks WHERE user_id = ? AND at > ?').get(userId, this.now() - STRIKE_DAYS * 86_400_000) as { n: number }).n;
     return { approved, strikes };
   }
 
@@ -391,7 +391,7 @@ export class Store {
       .all(roomKey, t, viewerId) as Record<string, unknown>[]).map((r) => this.photo(r));
   }
 
-  /** 我的相簿：30 天內參加過、而且有照片的聚會。 */
+  /** 我的相簿：還在保存期間（最多 1 天）的聚會照片。 */
   myAlbums(userId: string): { roomKey: string; roomCode: string; first: number; count: number; cover: string | null }[] {
     const t = this.now();
     return (this.db
@@ -421,7 +421,7 @@ export class Store {
     return rows.map((r) => this.photo(r));
   }
 
-  /** 過期（30 天）或已移除的照片：回傳要刪檔的 id，資料列一併刪除。 */
+  /** 過期（最多 1 天）或已移除的照片：回傳要刪檔的 id，資料列一併刪除。 */
   purgePhotos(): string[] {
     const t = this.now();
     const ids = (this.db.prepare("SELECT id FROM photos WHERE expires_at <= ? OR status IN ('removed','blocked')").all(t) as { id: string }[]).map((r) => r.id);

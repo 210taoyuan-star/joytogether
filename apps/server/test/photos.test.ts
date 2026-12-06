@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Store } from '../src/store.ts';
-import { TRUST_APPROVED, reviewPipeline, stripJpegMeta, type PhotoReviewer } from '../src/photos.ts';
+import { PHOTO_DAYS, TRUST_APPROVED, reviewPipeline, stripJpegMeta, type PhotoReviewer } from '../src/photos.ts';
 
 const seg = (marker: number, body: Buffer) => {
   const len = Buffer.alloc(2);
@@ -62,7 +62,8 @@ function setup() {
 const add = (s: Store, uploaderId: string, hash = 'h1') =>
   s.addPhoto({ roomKey: '1234:1', roomCode: '1234', uploaderId, uploaderName: 'Amy', kind: 'group', bytes: 10, hash }) as { id: string };
 
-test('相簿：通過審核前只有上傳者看得到；房間成員才看得到；30 天後清除', () => {
+test('相簿：通過審核前只有上傳者看得到；房間成員才看得到；最多保存 1 天', () => {
+  assert.equal(PHOTO_DAYS, 1);
   const { s, a, b, c, advance } = setup();
   s.addAlbumMembers('1234:1', '1234', [a, b]);
   const p = add(s, a);
@@ -73,7 +74,9 @@ test('相簿：通過審核前只有上傳者看得到；房間成員才看得�
   assert.equal(s.isAlbumMember('1234:1', c), false);
   assert.equal(s.myAlbums(b)[0].count, 1);
   assert.equal(s.myAlbums(c).length, 0);
-  advance(30 * 86_400_000);
+  advance(86_400_000 - 1);
+  assert.deepEqual(s.purgePhotos(), []);
+  advance(1);
   assert.deepEqual(s.purgePhotos(), [p.id]);
   assert.equal(s.albumPhotos('1234:1', a).length, 0);
 });

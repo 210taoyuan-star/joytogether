@@ -6,8 +6,10 @@ import { z } from 'zod';
 
 /** 上傳大小上限（瀏覽器端會先縮到長邊 1600px，正常 200–600KB）。 */
 export const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
-/** 照片保存天數（免費版）。 */
-export const PHOTO_DAYS = 30;
+/** 照片保存天數：最多 1 天（產品負責人決定）。 */
+export const PHOTO_DAYS = 1;
+/** 被擋紀錄保留天數：用來判斷上傳者是否可信。 */
+export const STRIKE_DAYS = 30;
 /** 每個房間（一次聚會）最多幾張。 */
 export const PHOTOS_PER_ROOM = 60;
 

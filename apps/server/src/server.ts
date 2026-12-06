@@ -54,7 +54,7 @@ async function purgePhotos(): Promise<void> {
   for (const id of store.purgePhotos()) await unlink(photoFile(id)).catch(() => {});
 }
 void purgePhotos();
-setInterval(() => void purgePhotos(), 60 * 60_000).unref();
+setInterval(() => void purgePhotos(), 10 * 60_000).unref(); // 每 10 分鐘清一次，過期照片不會多留
 console.log(`[photos] 審核：${reviewMode === 'rules' ? '規則 → ' : ''}${aiReviewer ? `AI（${aiReviewer.name}）` : 'AI 未設定'} → 人工${aiReviewer ? '' : '（設定 PHOTO_AI=claude 可啟用 AI）'}`);
 
 /* ---------- HTTP ---------- */

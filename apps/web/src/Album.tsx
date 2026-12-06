@@ -74,10 +74,33 @@ function Grid({ items, onOpen }: { items: PhotoItem[]; onOpen: (p: PhotoItem) =>
   );
 }
 
+/**
+ * 分享或存到 LINE：支援系統分享的手機會跳出分享選單（可選 LINE 聊天室或 Keep）；
+ * 不支援時（例如部分 App 內建瀏覽器）打開大圖，讓使用者長按儲存或分享。
+ */
+async function sharePhoto(id: string, title: string): Promise<'shared' | 'opened'> {
+  const url = `/api/v1/photos/${id}`;
+  try {
+    const blob = await fetch(url, { credentials: 'same-origin' }).then((r) => (r.ok ? r.blob() : null));
+    if (blob) {
+      const file = new File([blob], `joytogether-${id.slice(0, 8)}.jpg`, { type: 'image/jpeg' });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title });
+        return 'shared';
+      }
+    }
+  } catch (x) {
+    if (x instanceof DOMException && x.name === 'AbortError') return 'shared'; // 使用者自己取消分享
+  }
+  window.open(url, '_blank', 'noopener');
+  return 'opened';
+}
+
 function Lightbox({ p, onClose, onRemoved }: { p: PhotoItem; onClose: () => void; onRemoved: () => void }) {
   const { t, terr } = useT();
   const [ask, setAsk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [hint, setHint] = useState(false);
   const remove = async () => {
     try {
       await postJson(`/api/v1/photos/${p.id}/remove`, {});
@@ -91,10 +114,11 @@ function Lightbox({ p, onClose, onRemoved }: { p: PhotoItem; onClose: () => void
       <div className="card" onClick={(e) => e.stopPropagation()}>
         <img src={`/api/v1/photos/${p.id}`} alt={t('photoBy', p.uploaderName)} />
         <p className="muted small">
-          {t('photoBy', p.uploaderName)} · {new Date(p.createdAt).toLocaleString()} · {t('photoKeep', new Date(p.expiresAt).toLocaleDateString())}
+          {t('photoBy', p.uploaderName)} · {new Date(p.createdAt).toLocaleString()} · {t('photoKeep', new Date(p.expiresAt).toLocaleString())}
         </p>
         <StatusTag p={p} />
         {err && <p className="formerr">{terr(err)}</p>}
+        {hint && <p className="notice">{t('photoLongPress')}</p>}
         {ask ? (
           <div className="row">
             <span>{p.mine ? t('photoRemoveMine') : t('photoRemoveMe')}</span>
@@ -104,6 +128,11 @@ function Lightbox({ p, onClose, onRemoved }: { p: PhotoItem; onClose: () => void
         ) : (
           <div className="row between">
             <button className="link danger" onClick={() => setAsk(true)}>{p.mine ? t('photoDelete') : t('photoHasMe')}</button>
+            {p.status === 'ok' && (
+              <button className="btn line small" onClick={() => void sharePhoto(p.id, t('albumTitle')).then((r) => setHint(r === 'opened'))}>
+                {t('photoShareLine')}
+              </button>
+            )}
             <button className="btn ghost small" onClick={onClose}>{t('close')}</button>
           </div>
         )}
@@ -215,7 +244,7 @@ export function PhotoCallPrompt({ conn, room }: { conn: Conn; room: RoomView }) 
   );
 }
 
-/** 首頁「我的相簿」：30 天內參加過、有照片的聚會。 */
+/** 首頁「我的相簿」：還在保存期間（最多 1 天）的聚會照片。 */
 export function MyAlbums() {
   const { t } = useT();
   const [albums, setAlbums] = useState<{ roomKey: string; roomCode: string; first: number; count: number; cover: string | null }[]>([]);
