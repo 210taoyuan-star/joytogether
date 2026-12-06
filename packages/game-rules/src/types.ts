@@ -44,7 +44,8 @@ export type GameId =
   | 'hotPotato'
   | 'auction'
   | 'bingo'
-  | 'clueHunt';
+  | 'clueHunt'
+  | 'tycoon';
 
 /** Random number source in [0, 1). Server owns it; clients never decide outcomes. */
 export type Rng = () => number;

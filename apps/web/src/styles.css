@@ -136,11 +136,6 @@ label { display: block; font-weight: 700; margin: 4px 0 6px; }
 .gamecard span { font-size: 15px; color: var(--muted); }
 .gamecard.on { border-color: var(--coral); background: color-mix(in srgb, var(--coral) 10%, var(--card)); }
 .gamecard.static { cursor: default; }
-.g-commonGround b::before, .g-guessNumber b::before, .g-wheel b::before, .g-aiQuiz b::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 8px; vertical-align: 2px; }
-.g-commonGround b::before { background: var(--teal); }
-.g-guessNumber b::before { background: var(--coral); }
-.g-wheel b::before { background: var(--sun); }
-.g-aiQuiz b::before { background: var(--plum); }
 .opts { margin-top: 14px; display: grid; gap: 8px; }
 .startbar, .hostbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
@@ -420,3 +415,75 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 .bingocell b { font-size: .8rem; color: var(--coral); }
 .bingocell.on { background: color-mix(in srgb, var(--coral) 14%, var(--card)); border-color: var(--coral); }
 .picker small { display: block; font-size: .7rem; }
+
+/* ---------- 商業大亨 ---------- */
+.tyboard { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(7, minmax(52px, auto)); gap: 3px; margin: 8px 0 14px; }
+.tycell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; padding: 3px 2px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); border-top: 5px solid var(--line); font-size: .62rem; line-height: 1.15; text-align: center; overflow: hidden; min-width: 0; }
+.tycell.k-start, .tycell.k-rest { background: color-mix(in srgb, var(--coral) 10%, var(--card)); }
+.tycell.k-card { background: color-mix(in srgb, #f2a541 14%, var(--card)); }
+.tyicon { font-size: 1.15rem; }
+.tyname { word-break: break-all; }
+.typrice { color: var(--muted, #888); font-size: .6rem; }
+.tyown { min-width: 16px; padding: 0 4px; border-radius: 8px; color: #fff; font-size: .6rem; font-weight: 700; }
+.tytokens { position: absolute; bottom: 2px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; }
+.tytokens i, .tydot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); vertical-align: middle; }
+.tycenter { grid-row: 2 / 7; grid-column: 2 / 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 8px; }
+.tydice { font-size: 3.2rem; line-height: 1; }
+.tycard { font-size: .85rem; background: var(--card); border-radius: 10px; padding: 6px 10px; border: 1px dashed var(--line); }
+.tyact { display: flex; flex-direction: column; gap: 10px; }
+.tyhost { margin-top: 4px; font-size: .85rem; }
+.tylog { margin: 8px 0 0; padding-left: 18px; font-size: .9rem; display: flex; flex-direction: column; gap: 4px; }
+@media (min-width: 640px) { .tycell { font-size: .75rem; } .tyboard { grid-template-rows: repeat(7, minmax(72px, auto)); } }
+
+/* ---------- 小圖示與動畫 ---------- */
+.gicon { display: inline-block; margin-right: 8px; font-size: 1.15em; line-height: 1; }
+.gamecard .gicon { transition: transform .2s; }
+.gamecard:hover .gicon, .gamecard.on .gicon { transform: scale(1.2) rotate(-8deg); }
+.gamehead { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 4px 0 10px; font-size: 1.05rem; }
+.gamehead .gicon { font-size: 1.8rem; }
+.confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 60; }
+.cf { position: absolute; top: -40px; border-radius: 2px; opacity: .95; animation-name: cf-fall; animation-timing-function: cubic-bezier(.25,.6,.4,1); animation-fill-mode: forwards; }
+.cf.emoji { font-size: 22px; background: none; }
+@keyframes cf-fall { to { transform: translate(var(--drift), 105vh) rotate(var(--spin)); opacity: .9; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn, .chip, .choice, .picker, .entry, .rankcard, .gamecard, .bingocell { transition: transform .12s ease, background-color .2s, border-color .2s, box-shadow .2s; }
+  .btn:active:not(:disabled), .choice:active, .picker:active, .entry:active, .rankcard:active, .gamecard:active, .bingocell:active, .chip:active { transform: scale(.96); }
+  .game > * { animation: jt-rise .38s ease-out both; }
+  .game > *:nth-child(2) { animation-delay: .05s; }
+  .game > *:nth-child(3) { animation-delay: .1s; }
+  .game > *:nth-child(4) { animation-delay: .15s; }
+  .game > *:nth-child(n+5) { animation-delay: .2s; }
+  .question { animation: jt-pop .4s cubic-bezier(.2,1.4,.4,1) both; }
+  .choices > *, .pickers > *, .entries > *, .rankgrid > * { animation: jt-rise .3s ease-out both; }
+  .choices > *:nth-child(2), .pickers > *:nth-child(2), .entries > *:nth-child(2), .rankgrid > *:nth-child(2) { animation-delay: .04s; }
+  .choices > *:nth-child(3), .pickers > *:nth-child(3), .entries > *:nth-child(3), .rankgrid > *:nth-child(3) { animation-delay: .08s; }
+  .choices > *:nth-child(4), .pickers > *:nth-child(4), .entries > *:nth-child(4), .rankgrid > *:nth-child(4) { animation-delay: .12s; }
+  .choices > *:nth-child(n+5), .pickers > *:nth-child(n+5), .entries > *:nth-child(n+5), .rankgrid > *:nth-child(n+5) { animation-delay: .16s; }
+  .choice.on, .picker.on, .entry.on, .rankcard.on, .chip.on { animation: jt-pick .3s ease-out; }
+  .sent, .notice.ok { animation: jt-pop .35s cubic-bezier(.2,1.4,.4,1) both; }
+  .blocks > *, .answerbox, .bar { animation: jt-flip .45s ease-out both; transform-origin: top center; }
+  .bar .track i { transform-origin: left center; animation: jt-grow .7s ease-out .15s both; }
+  .ranking li { animation: jt-slide .4s ease-out both; }
+  .ranking li:nth-child(1) { animation-delay: .1s; } .ranking li:nth-child(2) { animation-delay: .2s; } .ranking li:nth-child(3) { animation-delay: .3s; } .ranking li:nth-child(n+4) { animation-delay: .4s; }
+  .ranking li.m1 .rkno { animation: jt-bounce 1.2s ease-in-out .5s 2; }
+  .gicon.bob { animation: jt-bob 2.4s ease-in-out infinite; }
+  .bingocell.on b { display: inline-block; animation: jt-pop .35s cubic-bezier(.2,1.4,.4,1) both; }
+  .waitbox::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: jt-dots 1.4s steps(4) infinite; }
+  .tydice { animation: jt-roll .55s cubic-bezier(.2,1.2,.4,1); }
+  .tytokens i { animation: jt-pop .4s cubic-bezier(.2,1.4,.4,1) both; }
+  .tyown { animation: jt-pop .35s ease-out both; }
+  .tyact h3:first-child { animation: jt-gavel .6s ease-in-out; transform-origin: 20% 80%; }
+  .tycard { animation: jt-flip .45s ease-out both; }
+}
+@keyframes jt-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes jt-pop { from { opacity: 0; transform: scale(.7); } }
+@keyframes jt-pick { 40% { transform: scale(1.06); } }
+@keyframes jt-flip { from { opacity: 0; transform: perspective(600px) rotateX(-70deg); } }
+@keyframes jt-grow { from { transform: scaleX(0); } }
+@keyframes jt-slide { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes jt-bounce { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-8px) scale(1.15); } 60% { transform: translateY(0) scale(.95); } }
+@keyframes jt-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-6deg); } }
+@keyframes jt-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+@keyframes jt-roll { 0% { transform: rotate(-200deg) scale(.4); opacity: .3; } 70% { transform: rotate(15deg) scale(1.1); } 100% { transform: none; } }
+@keyframes jt-gavel { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-14deg); } 55% { transform: rotate(6deg); } }

@@ -12,6 +12,8 @@ import { geoQuiz, wordQuiz, idiomQuiz, animalQuiz, emojiQuiz, bibleWho, mathRush
 import { undercover, taboo, charades, hotPotato, auction } from './party2.ts';
 import { bingo } from './bingo.ts';
 import { clueHunt } from './clueHunt.ts';
+import { tycoon } from './tycoon.ts';
+export { GAME_ICONS, CONFETTI_ICONS } from './icons.ts';
 import { caption, couple, dateDice, estimate, festQuiz, knowMe, majority, pairs, story, twoTruths, values, whoMost } from './wave1.ts';
 
 export type { ActResult, Ctx, GameDef, GameId, Lang, PlayerRef, Rng, Text } from './types.ts';
@@ -32,20 +34,21 @@ export { makeMath } from './quizzes.ts';
 export { AUCTION_BUDGET, AUCTION_DECKS, UNDERCOVER_PAIRS } from './party2.ts';
 export { BINGO_PROMPTS, lineCount, type BingoState } from './bingo.ts';
 export { CLUE_DECK_NAMES, type ClueDeck } from './clueHunt.ts';
-export { heartCards, timeMachine, love36, newYear, lifeChoices, dailyLove, loveConnect, ourFuture, happiness, geoQuiz, wordQuiz, idiomQuiz, animalQuiz, emojiQuiz, bibleWho, mathRush, undercover, taboo, charades, hotPotato, auction, bingo, clueHunt };
+export { BOARD as TYCOON_BOARD, DISTRICTS as TYCOON_DISTRICTS, TYCOON_CARDS, TYCOON_START_CASH, TYCOON_SALARY, rentOf, netWorth, branchable, type TycoonState } from './tycoon.ts';
+export { heartCards, timeMachine, love36, newYear, lifeChoices, dailyLove, loveConnect, ourFuture, happiness, geoQuiz, wordQuiz, idiomQuiz, animalQuiz, emojiQuiz, bibleWho, mathRush, undercover, taboo, charades, hotPotato, auction, bingo, clueHunt, tycoon };
 export { praise, gratitude, faith, spectrum, guessNumber, wheel, commonGround, aiQuiz, majority, whoMost, twoTruths, estimate, caption, story, knowMe, values, pairs, festQuiz, couple, dateDice };
 
 export const GAMES: Record<GameId, GameDef> = {
   commonGround, guessNumber, wheel, aiQuiz,
   majority, whoMost, twoTruths, estimate, caption, story, knowMe, values, pairs, festQuiz, couple, dateDice, praise, gratitude, faith, spectrum,
-  heartCards, timeMachine, love36, newYear, lifeChoices, dailyLove, loveConnect, ourFuture, happiness, geoQuiz, wordQuiz, idiomQuiz, animalQuiz, emojiQuiz, bibleWho, mathRush, undercover, taboo, charades, hotPotato, auction, bingo, clueHunt,
+  heartCards, timeMachine, love36, newYear, lifeChoices, dailyLove, loveConnect, ourFuture, happiness, geoQuiz, wordQuiz, idiomQuiz, animalQuiz, emojiQuiz, bibleWho, mathRush, undercover, taboo, charades, hotPotato, auction, bingo, clueHunt, tycoon,
 };
 
 /** 大廳的分組：破冰優先。 */
 export const GAME_GROUPS: { name: Text; ids: GameId[] }[] = [
   { name: { zh: '破冰認識', en: 'Icebreakers' }, ids: ['commonGround', 'bingo', 'twoTruths', 'pairs', 'knowMe', 'values', 'heartCards', 'lifeChoices', 'happiness'] },
   { name: { zh: '鼓勵感恩', en: 'Encourage & give thanks' }, ids: ['praise', 'gratitude', 'newYear'] },
-  { name: { zh: '派對同樂', en: 'Party' }, ids: ['wheel', 'guessNumber', 'undercover', 'taboo', 'charades', 'hotPotato', 'auction', 'clueHunt', 'majority', 'whoMost', 'spectrum', 'caption', 'story'] },
+  { name: { zh: '派對同樂', en: 'Party' }, ids: ['wheel', 'guessNumber', 'undercover', 'taboo', 'charades', 'hotPotato', 'auction', 'tycoon', 'clueHunt', 'majority', 'whoMost', 'spectrum', 'caption', 'story'] },
   { name: { zh: '知識問答', en: 'Quiz' }, ids: ['estimate', 'festQuiz', 'geoQuiz', 'wordQuiz', 'idiomQuiz', 'mathRush', 'animalQuiz', 'emojiQuiz', 'bibleWho', 'faith', 'aiQuiz'] },
   { name: { zh: '情侶兩人', en: 'For two' }, ids: ['couple', 'loveConnect', 'love36', 'ourFuture', 'timeMachine', 'dailyLove', 'dateDice'] },
 ];

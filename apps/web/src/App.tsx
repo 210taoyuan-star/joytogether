@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { GAMES, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
+import { GAMES, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
 import { GuessNumber } from './games/GuessNumber.tsx';
@@ -9,6 +9,8 @@ import { AiQuiz } from './games/AiQuiz.tsx';
 import { PartyGame } from './games/PartyGame.tsx';
 import { DateDice } from './games/DateDice.tsx';
 import { Bingo } from './games/Bingo.tsx';
+import { Tycoon } from './games/Tycoon.tsx';
+import { Confetti } from './Confetti.tsx';
 import { Ranking } from './games/Ranking.tsx';
 import type { GameProps } from './games/common.ts';
 import { Avatar } from './Avatar.tsx';
@@ -60,6 +62,7 @@ const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
   hotPotato: PartyGame,
   auction: PartyGame,
   clueHunt: PartyGame,
+  tycoon: Tycoon,
 };
 
 export function App() {
@@ -275,7 +278,7 @@ function AdGate({ ad, onDone }: { ad: { seconds: number; since: number }; onDone
 }
 
 function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang: () => void }) {
-  const { t } = useT();
+  const { t, tx } = useT();
   const isHost = room.hostId === room.you;
   const [confirm, setConfirm] = useState<null | 'leave' | 'end' | 'restart' | 'sitOut'>(null);
   const [album, setAlbum] = useState(false);
@@ -309,6 +312,11 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
         <>
           {room.phase === 'RUNNING' && room.timer.leftMs !== null && <Countdown room={room} />}
           {me?.spectator && <p className="notice">{t('watching')}</p>}
+          <div className="gamehead" key={`${room.gameId}-${room.session}`}>
+            <span className="gicon bob" aria-hidden="true">{GAME_ICONS[room.gameId]}</span>
+            <b>{tx(GAMES[room.gameId].name)}</b>
+          </div>
+          {room.phase === 'RESULTS' && <Confetti key={room.session} icon={GAME_ICONS[room.gameId]} />}
           <View view={room.game} room={room} isHost={isHost} act={conn.act} nameOf={nameOf} />
           {room.phase === 'RESULTS' && <RoomBoard room={room} />}
           {isHost && (
@@ -403,7 +411,7 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
           <GamePicker conn={conn} room={room} />
         ) : (
           <div className={`gamecard g-${room.gameId} on static`}>
-            <b>{tx(game.name)}</b>
+            <b><span className="gicon">{GAME_ICONS[room.gameId]}</span>{tx(game.name)}</b>
             <span>{tx(game.desc)}</span>
           </div>
         )}
@@ -488,7 +496,7 @@ function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
             <h3>{tx(GAME_GROUPS[group].name)}</h3>
             {ids.map((id) => (
               <button key={id} className={`gamecard g-${id} ${room.gameId === id ? 'on' : ''}`} aria-pressed={room.gameId === id} onClick={() => conn.host('selectGame', { gameId: id })}>
-                <b>{tx(GAMES[id].name)}</b>
+                <b><span className="gicon">{GAME_ICONS[id]}</span>{tx(GAMES[id].name)}</b>
                 <span>{tx(GAMES[id].desc)}</span>
                 <span className="gamemeta">{t('aboutMin', GAME_MINUTES[id])} · {t('playersRange', GAMES[id].minPlayers, GAMES[id].maxPlayers)}</span>
                 {GAMES[id].humansOnly && <span className="humans">{t('humansOnly')}</span>}
@@ -617,6 +625,8 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
           {chips(t('optItems'), 'rounds', [[4, '4'], [6, '6'], [8, '8']], 6)}
         </>
       );
+    case 'tycoon':
+      return chips(t('optTyRounds'), 'rounds', [[8, '8'], [12, '12'], [16, '16']], 12);
     case 'clueHunt':
       return (
         <>

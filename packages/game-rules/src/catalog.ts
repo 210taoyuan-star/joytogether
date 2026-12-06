@@ -34,6 +34,7 @@ export const GAME_MINUTES: Record<GameId, number> = {
   hotPotato: 10,
   auction: 15,
   clueHunt: 20,
+  tycoon: 30,
   geoQuiz: 10,
   wordQuiz: 10,
   idiomQuiz: 10,
