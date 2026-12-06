@@ -14,6 +14,10 @@ export interface Player {
   disconnectedAt: number | null;
   /** Joined while a game was running: watches now, plays from the next game. */
   spectator: boolean;
+  /** 會員或訪客身分（用來計算免費額度）；AI 為 null。 */
+  userId: string | null;
+  /** 這一場需要看的獎勵廣告（測試版位）。 */
+  ad: { id: string; since: number } | null;
 }
 
 export interface Room {
@@ -67,6 +71,17 @@ export interface RoomView {
   players: PlayerView[];
   game: unknown;
   board: BoardRow[];
+  /** 只給本人：這場要不要先看廣告、免費場次還剩幾次。 */
+  me: { ad: { seconds: number; since: number } | null; quota: { used: number; free: number; left: number } | null };
+}
+
+/** 帳號與額度的外掛點；伺服器接上資料庫，測試可以不接。 */
+export interface Entitlements {
+  recordPlay(userId: string, roomKey: string, sessionNo: number, gameId: string): 'free' | 'ad';
+  startAd(userId: string): string;
+  completeAd(userId: string, adId: string): boolean;
+  quota(userId: string): { used: number; free: number; left: number };
+  adSeconds: number;
 }
 
 export type Outgoing =
@@ -110,6 +125,7 @@ export interface ManagerOptions {
   now?: () => number;
   schedule?: (fn: () => void, ms: number) => () => void;
   botDelay?: () => number;
+  entitlements?: Entitlements;
 }
 
 export class RoomManager {
@@ -120,6 +136,7 @@ export class RoomManager {
   schedule: NonNullable<ManagerOptions['schedule']>;
   botDelay: () => number;
   botTimers = new Map<string, () => void>();
+  ent: Entitlements | null;
 
   constructor(opts: ManagerOptions) {
     this.send = opts.send;
@@ -132,13 +149,15 @@ export class RoomManager {
         return () => clearTimeout(h);
       });
     this.botDelay = opts.botDelay ?? (() => 700 + Math.floor(this.rng() * 900));
+    this.ent = opts.entitlements ?? null;
   }
 
   /* ---------- 建房、加入、重連 ---------- */
 
-  create(name: unknown, lang: Lang): { room: Room; player: Player } {
+  create(name: unknown, lang: Lang, userId: string | null = null): { room: Room; player: Player } {
     const code = this.newCode();
     const player = this.newPlayer(cleanName(name, lang === 'en' ? 'Host' : '主持人'), false);
+    player.userId = userId;
     const t = this.now();
     const room: Room = {
       code, hostId: player.id, lang, gameId: 'commonGround', gameOptions: {}, phase: 'LOBBY',
@@ -148,7 +167,7 @@ export class RoomManager {
     return { room, player };
   }
 
-  join(code: unknown, name: unknown, lang: Lang): { room: Room; player: Player } | { error: string } {
+  join(code: unknown, name: unknown, lang: Lang, userId: string | null = null): { room: Room; player: Player } | { error: string } {
     const room = typeof code === 'string' ? this.rooms.get(code.trim()) : undefined;
     if (!room) return { error: 'room_not_found' };
     if (room.players.length >= room.capacity) return { error: 'room_full' };
@@ -156,6 +175,7 @@ export class RoomManager {
     const taken = new Set(room.players.map((p) => p.name));
     for (let i = 2; taken.has(n); i++) n = `${[...n].slice(0, 10).join('')}${i}`;
     const player = this.newPlayer(n, false);
+    player.userId = userId;
     player.spectator = room.phase === 'RUNNING';
     room.players.push(player);
     this.touch(room);
@@ -236,6 +256,7 @@ export class RoomManager {
         const refs: PlayerRef[] = playing.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot }));
         room.state = game.init(refs, this.ctx(room), room.gameOptions);
         room.phase = 'RUNNING';
+        this.chargePlays(room, playing);
         if (game.isOver(room.state)) this.finish(room);
         room.session += 1;
         room.recentActionIds = [];
@@ -244,6 +265,7 @@ export class RoomManager {
       case 'lobby': {
         room.phase = 'LOBBY';
         room.state = null;
+        for (const p of room.players) p.ad = null;
         for (const p of room.players) p.spectator = false;
         break;
       }
@@ -263,6 +285,7 @@ export class RoomManager {
     if (!p) return;
     if (room.phase !== 'RUNNING') return this.err(playerId, 'not_running');
     if (p.spectator) return this.err(playerId, 'spectator');
+    if (p.ad) return this.err(playerId, 'ad_required');
     // 同一個動作重送（例如網路重連）只處理一次
     if (typeof actionId === 'string' && actionId.length <= 64) {
       if (room.recentActionIds.includes(actionId)) return;
@@ -331,6 +354,10 @@ export class RoomManager {
       players: room.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, connected: p.isBot || p.connected, spectator: p.spectator })),
       game: room.state === null ? null : game.view(room.state, me && !me.spectator ? playerId : null),
       board: this.boardRows(room),
+      me: {
+        ad: me?.ad && this.ent ? { seconds: this.ent.adSeconds, since: me.ad.since } : null,
+        quota: me?.userId && this.ent ? this.ent.quota(me.userId) : null,
+      },
     };
   }
 
@@ -384,6 +411,32 @@ export class RoomManager {
     this.scheduleBots(room);
   }
 
+  /**
+   * 遊戲真正開始時記錄每位真人的這一場：前三場免費，之後要先看獎勵廣告。
+   * 同一場只記一次，重連或重送不會重複扣；觀戰者不扣。
+   */
+  chargePlays(room: Room, playing: Player[]): void {
+    for (const p of room.players) p.ad = null;
+    if (!this.ent) return;
+    const sessionNo = room.session + 1; // start 之後才會遞增，這裡先用下一場的編號
+    for (const p of playing) {
+      if (p.isBot || !p.userId) continue;
+      if (this.ent.recordPlay(p.userId, `${room.code}:${room.createdAt}`, sessionNo, room.gameId) === 'ad') {
+        p.ad = { id: this.ent.startAd(p.userId), since: this.now() };
+      }
+    }
+  }
+
+  /** 玩家看完測試廣告；伺服器確認秒數足夠才解除。 */
+  adDone(code: string, playerId: string): void {
+    const room = this.rooms.get(code);
+    const p = room?.players.find((x) => x.id === playerId);
+    if (!room || !p?.ad || !p.userId || !this.ent) return;
+    if (!this.ent.completeAd(p.userId, p.ad.id)) return this.err(playerId, 'ad_not_finished');
+    p.ad = null;
+    this.broadcast(room);
+  }
+
   /** 遊戲結束：進入結果畫面，並把本場分數加進房間排行榜（每場只加一次）。 */
   finish(room: Room): void {
     if (room.phase !== 'RUNNING') return;
@@ -422,7 +475,7 @@ export class RoomManager {
   }
 
   newPlayer(name: string, isBot: boolean): Player {
-    return { id: randomUUID(), name, isBot, token: randomBytes(18).toString('base64url'), connected: !isBot, disconnectedAt: null, spectator: false };
+    return { id: randomUUID(), name, isBot, token: randomBytes(18).toString('base64url'), connected: !isBot, disconnectedAt: null, spectator: false, userId: null, ad: null };
   }
 
   newCode(): string {

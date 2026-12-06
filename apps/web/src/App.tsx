@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { GAMES, GAME_GROUPS, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
@@ -126,12 +126,102 @@ function Home({ conn, onLang }: { conn: Conn; onLang: () => void }) {
         )}
         {busy && <p className="hint">{t('connecting')}</p>}
       </section>
+      <Account conn={conn} name={name} />
       {conn.notice === 'kicked' && <p className="notice">{t('kicked')}</p>}
     </main>
   );
 }
 
+function Account({ conn, name }: { conn: Conn; name: string }) {
+  const { t, terr } = useT();
+  const [mode, setMode] = useState<null | 'login' | 'register'>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { refreshMe } = conn;
+  useEffect(() => void refreshMe(), [refreshMe]); // 玩完回首頁時更新剩餘次數
+  const me = conn.me;
+  if (!me) return null;
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      if (mode === 'register') await conn.register(email, password, name.trim());
+      else await conn.login(email, password);
+      setMode(null);
+      setPassword('');
+    } catch (x) {
+      setErr(x instanceof Error ? x.message : 'server_error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="card account">
+      <div className="row between">
+        <div>
+          <b>{me.guest ? t('guestLabel') : me.name || me.email}</b>
+          <p className="hint">{t('freeLeft', me.quota.left)}</p>
+        </div>
+        {me.guest ? (
+          !mode && (
+            <div className="row">
+              <button className="link" onClick={() => setMode('login')}>{t('login')}</button>
+              <button className="link" onClick={() => setMode('register')}>{t('register')}</button>
+            </div>
+          )
+        ) : (
+          <button className="link" onClick={() => void conn.logout()}>{t('logout')}</button>
+        )}
+      </div>
+      {mode && (
+        <form className="authform" onSubmit={submit}>
+          <label htmlFor="email">{t('email')}</label>
+          <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
+          <label htmlFor="pw">{t('password')}</label>
+          <input id="pw" type="password" value={password} minLength={8} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'register' ? 'new-password' : 'current-password'} required />
+          {mode === 'register' && <p className="hint">{t('accountHint')}</p>}
+          {err && <p className="formerr" role="alert">{terr(err)}</p>}
+          <div className="row">
+            <button type="button" className="btn ghost" onClick={() => (setMode(null), setErr(null))}>{t('cancel')}</button>
+            <button className="btn primary" disabled={busy}>{t(mode)}</button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
 /* ---------------- 房間 ---------------- */
+
+/** 測試用獎勵廣告版位：倒數完才能按繼續，伺服器也會再核對秒數。 */
+function AdGate({ ad, onDone }: { ad: { seconds: number; since: number }; onDone: () => void }) {
+  const { t } = useT();
+  // 用本機收到廣告的時間倒數，避免手機與伺服器時鐘不同步
+  const [start] = useState(() => Date.now());
+  const [now, setNow] = useState(start);
+  useEffect(() => {
+    const h = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(h);
+  }, []);
+  const left = Math.max(0, Math.ceil(ad.seconds - (now - start) / 1000));
+  return (
+    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="adtitle">
+      <div className="card adgate">
+        <h2 id="adtitle">{t('adTitle')}</h2>
+        <div className="adbox" aria-hidden="true">AD</div>
+        <p className="hint">{t('adBody')}</p>
+        <button className="btn primary big" disabled={left > 0} onClick={onDone}>
+          {left > 0 ? t('adWait', left) : t('adContinue')}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang: () => void }) {
   const { t } = useT();
@@ -176,6 +266,8 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
           )}
         </>
       )}
+
+      {room.me.ad && room.phase === 'RUNNING' && <AdGate key={room.me.ad.since} ad={room.me.ad} onDone={conn.adDone} />}
 
       {confirm && (
         <Confirm

@@ -6,6 +6,25 @@ export type { RoomView };
 export type Status = 'connecting' | 'open' | 'closed';
 export type Notice = 'kicked' | null;
 
+export interface Me {
+  name: string;
+  email: string | null;
+  guest: boolean;
+  quota: { used: number; free: number; left: number };
+}
+
+async function api(path: string, body?: Record<string, unknown>): Promise<Me> {
+  const r = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    credentials: 'same-origin',
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await r.json().catch(() => ({ code: 'server_error' }));
+  if (!r.ok) throw new Error(typeof data.code === 'string' ? data.code : 'server_error');
+  return data as Me;
+}
+
 const SESSION_KEY = 'joy.session';
 
 function loadSession(): { code: string; token: string } | null {
@@ -40,6 +59,7 @@ export function useConnection(lang: Lang) {
   const [room, setRoom] = useState<RoomView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice>(null);
+  const [me, setMe] = useState<Me | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const queue = useRef<string[]>([]);
   const langRef = useRef(lang);
@@ -51,8 +71,16 @@ export function useConnection(lang: Lang) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let errTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const connect = () => {
+    const connect = async () => {
       setStatus('connecting');
+      // 先拿到身分 cookie（沒有就建立訪客），WebSocket 連線才會帶著它
+      try {
+        const m = await api('/api/v1/me');
+        if (!stopped) setMe(m);
+      } catch {
+        /* 離線時照樣連線，只是不計額度 */
+      }
+      if (stopped) return;
       const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
       wsRef.current = ws;
       ws.onopen = () => {
@@ -100,10 +128,10 @@ export function useConnection(lang: Lang) {
         if (wsRef.current === ws) wsRef.current = null;
         if (stopped) return;
         setStatus('closed');
-        timer = setTimeout(connect, Math.min(8000, 1000 * 2 ** retry++));
+        timer = setTimeout(() => void connect(), Math.min(8000, 1000 * 2 ** retry++));
       };
     };
-    connect();
+    void connect();
     return () => {
       stopped = true;
       clearTimeout(timer);
@@ -119,8 +147,30 @@ export function useConnection(lang: Lang) {
     else queue.current.push(data);
   }, []);
 
+  /** 登入、註冊、登出後重連 WebSocket，讓伺服器用新的身分建房或加入。 */
+  const account = useCallback(async (path: string, body: Record<string, unknown>) => {
+    const m = await api(path, body);
+    setMe(m);
+    wsRef.current?.close();
+    return m;
+  }, []);
+
+  const refreshMe = useCallback(async () => {
+    try {
+      setMe(await api('/api/v1/me'));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   return {
     status,
+    me,
+    refreshMe,
+    register: (email: string, password: string, name: string) => account('/api/v1/auth/register', { email, password, name }),
+    login: (email: string, password: string) => account('/api/v1/auth/login', { email, password }),
+    logout: () => account('/api/v1/auth/logout', {}),
+    adDone: () => send({ t: 'adDone' }),
     room,
     error,
     notice,

@@ -142,6 +142,22 @@ const S = {
   ddSave: { zh: '存進約會清單', en: 'Save plan' },
   ddSaved: { zh: '約會清單', en: 'Date plans' },
   ddEmpty: { zh: '按下「擲骰子」開始', en: 'Tap Roll to start' },
+  guestLabel: { zh: '訪客', en: 'Guest' },
+  freeLeft: {
+    zh: (n: number) => (n > 0 ? `剩餘免費 ${n} 次` : '免費場次已用完，之後每場先看 5 秒測試廣告'),
+    en: (n: number) => (n > 0 ? `${n} free game${n === 1 ? '' : 's'} left` : 'Free games used. Each game now starts with a 5-second test ad.'),
+  },
+  login: { zh: '登入', en: 'Log in' },
+  register: { zh: '註冊', en: 'Sign up' },
+  logout: { zh: '登出', en: 'Log out' },
+  email: { zh: '電子郵件', en: 'Email' },
+  password: { zh: '密碼（至少 8 個字）', en: 'Password (8+ characters)' },
+  accountHint: { zh: '註冊後換手機也能保留紀錄，免費場次會沿用。', en: 'Sign up to keep your record across devices. Your free games carry over.' },
+  cancel: { zh: '取消', en: 'Cancel' },
+  adTitle: { zh: '測試廣告', en: 'Test ad' },
+  adBody: { zh: '免費場次已用完。這是測試用的廣告版位，看完就能開始這一場。', en: 'Your free games are used. This is a test ad slot; watch it to start this game.' },
+  adWait: { zh: (s: number) => `${s} 秒後可以繼續`, en: (s: number) => `Continue in ${s}s` },
+  adContinue: { zh: '繼續遊戲', en: 'Continue' },
 } satisfies Record<string, Entry>;
 
 export type Key = keyof typeof S;
@@ -161,6 +177,12 @@ const ERRORS: Record<string, Text> = {
   not_answering: { zh: '這一題已經結束了', en: 'This round is already over' },
   already_rerolled: { zh: '你這次已經重擲過了', en: 'You already used your reroll' },
   too_many_players: { zh: '人數超過這個遊戲的上限', en: 'Too many players for this game' },
+  bad_email: { zh: '電子郵件格式不正確', en: 'That email address is not valid' },
+  weak_password: { zh: '密碼至少要 8 個字', en: 'Password must be at least 8 characters' },
+  email_taken: { zh: '這個電子郵件已經註冊過，請直接登入', en: 'That email is already registered. Log in instead.' },
+  bad_login: { zh: '電子郵件或密碼不正確', en: 'Wrong email or password' },
+  ad_not_finished: { zh: '廣告還沒看完', en: 'The ad has not finished yet' },
+  ad_required: { zh: '先看完測試廣告才能開始', en: 'Watch the test ad first' },
   need_options: { zh: '轉盤至少要 2 個選項', en: 'The wheel needs at least 2 slices' },
 };
 

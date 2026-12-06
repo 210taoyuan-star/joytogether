@@ -319,3 +319,14 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 @media (prefers-reduced-motion: no-preference) { .dicerow .die { animation: pop .35s ease-out; } @keyframes pop { from { transform: scale(.9); opacity: .4; } } }
 .savedlist { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
 @media (max-width: 420px) { .dicerow { grid-template-columns: minmax(0, 1fr); } .dicerow .die { min-height: 0; } }
+
+/* 帳號與測試廣告 */
+.account b { font-size: 18px; }
+.account .hint { margin-top: 2px; }
+.authform { display: grid; gap: 6px; margin-top: 12px; }
+.authform .row { margin-top: 8px; }
+.authform .row > * { flex: 1; }
+.formerr { color: var(--bad); font-weight: 700; }
+.adgate { text-align: center; }
+.adbox { height: 140px; border-radius: 14px; background: repeating-linear-gradient(45deg, var(--line), var(--line) 12px, transparent 12px, transparent 24px); display: grid; place-items: center; font-size: 32px; font-weight: 800; color: var(--muted); margin-bottom: 10px; }
+.adgate .btn.big { margin-top: 14px; }

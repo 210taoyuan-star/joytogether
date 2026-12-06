@@ -1,4 +1,5 @@
 # Render 一鍵部署設定（Blueprint）。免費方案閒置 15 分鐘會休眠，房間資料存在記憶體，重啟後會清空。
+# 帳號與免費額度存在 SQLite（DB_FILE，預設 ~/.joytogether/joy.db）；免費方案沒有永久磁碟，重新部署後帳號也會清空，正式上線前要換 PostgreSQL 或掛磁碟。
 services:
   - type: web
     name: joytogether
