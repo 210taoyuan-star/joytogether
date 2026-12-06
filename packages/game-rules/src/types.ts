@@ -6,6 +6,7 @@ export type GameId =
   | 'praise'
   | 'gratitude'
   | 'faith'
+  | 'spectrum'
   | 'wheel'
   | 'commonGround'
   | 'aiQuiz'

@@ -31,6 +31,7 @@ const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
   praise: PartyGame,
   gratitude: PartyGame,
   faith: PartyGame,
+  spectrum: PartyGame,
   dateDice: DateDice,
 };
 
@@ -391,6 +392,7 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
     case 'estimate':
     case 'pairs':
     case 'faith':
+    case 'spectrum':
       return chips(t('optRounds'), 'rounds', [[3, '3'], [5, '5'], [8, '8']], room.gameId === 'majority' || room.gameId === 'estimate' ? 6 : 5);
     case 'caption':
       return chips(t('optRounds'), 'rounds', [[1, '1'], [3, '3'], [5, '5']], 3);
