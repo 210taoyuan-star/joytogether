@@ -1,6 +1,6 @@
 // 房間狀態機：LOBBY → RUNNING → RESULTS → (重開為新場次)。伺服器裁決，客戶端只呈現。
 import { randomBytes, randomUUID } from 'node:crypto';
-import { GAMES, isGameId } from '../../../packages/game-rules/src/index.ts';
+import { GAMES, isGameId, moderate } from '../../../packages/game-rules/src/index.ts';
 import type { Ctx, GameId, Lang, PlayerRef, Rng } from '../../../packages/game-rules/src/index.ts';
 
 export type Phase = 'LOBBY' | 'RUNNING' | 'RESULTS';
@@ -107,7 +107,8 @@ const BOT_NAMES = ['AI 小樂', 'AI 小歡', 'AI 小聚', 'AI 小光'];
 
 export function cleanName(raw: unknown, fallback: string): string {
   const s = typeof raw === 'string' ? raw.replace(/[\u0000-\u001f\u007f-\u009f​-‏‪-‮]/g, '').trim() : '';
-  return [...s].slice(0, 12).join('') || fallback;
+  const name = [...s].slice(0, 12).join('');
+  return name && moderate(name).ok ? name : fallback;
 }
 
 function cleanOptions(raw: unknown): Record<string, unknown> {

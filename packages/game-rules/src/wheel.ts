@@ -1,4 +1,5 @@
 // 幸運大轉盤：主持人轉盤，結果由伺服器決定，畫面只負責動畫。
+import { moderate } from './moderation.ts';
 import type { GameDef, Lang, PlayerRef } from './types.ts';
 import { randInt } from './rng.ts';
 import { WHEEL_PRESETS, type WheelPreset } from './content.ts';
@@ -67,6 +68,7 @@ export const wheel: GameDef<WheelState, WheelAction> = {
           .filter(Boolean)
           .slice(0, MAX_OPTIONS);
         if (options.length < 2) return { ok: false, error: 'need_options' };
+        if (options.some((o) => !moderate(o).ok)) return { ok: false, error: 'blocked_content' };
         return { ok: true, state: { ...s, preset: 'custom', options, spins: [] } };
       }
       case 'end':

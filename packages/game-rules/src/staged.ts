@@ -1,6 +1,7 @@
 // 分段回合引擎：把「出題 → 指定的人輸入 → 公布 → 下一段 → 總結」抽成共用流程。
 // 第一波的派對、破冰、教會遊戲都建在這上面；前端只要一個通用畫面（PartyGame）就能全部呈現。
 // 規則：伺服器決定誰要輸入、何時公布；view 只送出這個人可以看的東西。
+import { moderateDeep } from './moderation.ts';
 import type { ActResult, Ctx, GameDef, GameId, PlayerRef, Text } from './types.ts';
 
 export type Label = Text | string;
@@ -180,6 +181,7 @@ export function staged<D>(spec: StagedSpec<D>): GameDef<StagedState<D>, StagedAc
           if (s.phase !== 'input') return { ok: false, error: 'not_answering' };
           const st = s.steps[s.step];
           if (!expected(s, st).includes(pid)) return { ok: false, error: 'not_your_turn' };
+          if (!moderateDeep(action.value).ok) return { ok: false, error: 'blocked_content' };
           const v = spec.accept(s, st, pid, action.value);
           if (v === undefined) return { ok: false, error: 'bad_choice' };
           const inputs = s.inputs.slice();

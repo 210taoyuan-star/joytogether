@@ -171,3 +171,9 @@ test('只限真人的遊戲：AI 這一場觀戰，人數只算真人', () => {
   assert.equal(v.phase, 'RUNNING');
   assert.equal(v.players.filter((p) => p.isBot && p.spectator).length, 2);
 });
+
+test('名字含違規字會換成預設名字', async () => {
+  const { cleanName } = await import('../src/rooms.ts');
+  assert.equal(cleanName('白痴王', '玩家'), '玩家');
+  assert.equal(cleanName('小美', '玩家'), '小美');
+});

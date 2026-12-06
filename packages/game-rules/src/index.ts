@@ -12,6 +12,7 @@ export * from './content.ts';
 export * from './partyContent.ts';
 export { seededRng, randInt, shuffle } from './rng.ts';
 export { estimatePoints } from './wave1.ts';
+export { moderate, moderateDeep, type ModCategory, type ModResult } from './moderation.ts';
 export { guessNumber, wheel, commonGround, aiQuiz, majority, whoMost, twoTruths, estimate, caption, story, knowMe, values, pairs, festQuiz, couple, dateDice };
 
 export const GAMES: Record<GameId, GameDef> = {

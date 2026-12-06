@@ -173,6 +173,10 @@ const ERRORS: Record<string, Text> = {
   session_expired: { zh: '上一場已經結束，請重新加入', en: 'That session ended. Please join again.' },
   rate_limited: { zh: '按太快了，請稍等一下', en: 'Too fast. Please wait a moment.' },
   spectator: { zh: '這場結束後就能一起玩', en: 'You can play from the next game' },
+  blocked_content: {
+    zh: '這段話可能會讓人受傷，換個方式說說看：說一句鼓勵、安慰或稱讚對方的話吧！',
+    en: 'That might hurt someone. Try saying it another way: a word of encouragement, comfort or praise.',
+  },
   bad_choice: { zh: '這個答案無效，請再試一次', en: 'That answer is not valid' },
   not_answering: { zh: '這一題已經結束了', en: 'This round is already over' },
   already_rerolled: { zh: '你這次已經重擲過了', en: 'You already used your reroll' },
