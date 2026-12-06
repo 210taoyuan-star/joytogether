@@ -336,3 +336,25 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 .countdown b { font-size: 1.15em; margin-left: 4px; }
 .countdown.warn { background: #ffe1dc; color: #b3261e; }
 .quitbar { display: flex; justify-content: center; margin-top: 10px; }
+
+/* 找遊戲篩選 */
+.finder { display: grid; gap: 8px; margin-bottom: 12px; }
+.finder input[type=search] { width: 100%; }
+.finder .chips { gap: 6px; }
+.finder .chip { padding: 6px 12px; font-size: .9rem; }
+.gamemeta { display: block; margin-top: 4px; font-size: .8rem; opacity: .7; }
+.muted.small, .small { font-size: .85rem; }
+.suggestlink { display: block; margin: 14px auto 0; }
+
+/* 建議表單與審核 */
+.card.suggest { max-height: 88vh; overflow: auto; width: min(560px, 94vw); text-align: left; }
+.card.suggest textarea, .suggestcard input { width: 100%; }
+.notice.ok { background: #e3f5ec; }
+.suggestlist { list-style: none; padding: 0; display: grid; gap: 8px; }
+.tag.st-pending { background: #fff1c9; }
+.tag.st-approved, .tag.st-done { background: #d8f2e4; }
+.tag.st-rejected { background: #f3dcdc; }
+.tag.st-duplicate { background: var(--line); }
+.tag.warn { background: #ffe1dc; color: #b3261e; display: inline-block; }
+.admin .card { margin-top: 12px; }
+.sgbody { white-space: pre-wrap; }

@@ -1,6 +1,7 @@
 // 資料層（區塊 B 第一步）：帳號、登入工作階段、玩家免費額度、獎勵廣告紀錄。
 // 測試階段用 Node 內建 SQLite；介面集中在 Store 類別，正式環境換 PostgreSQL 時只改這一層。
 import { DatabaseSync } from 'node:sqlite';
+import { SUGGEST_PER_DAY, SUGGEST_STATUSES, screenSuggestion, type SuggestKind, type SuggestStatus } from './suggestions.ts';
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 
 /** 一般玩家前三次實際開始的遊戲免費且免廣告；第四次起看獎勵廣告。 */
@@ -48,7 +49,41 @@ CREATE TABLE IF NOT EXISTS ad_views (
   completed_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_play_user ON play_sessions(user_id);
+CREATE TABLE IF NOT EXISTS suggestions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  players TEXT NOT NULL,
+  category TEXT NOT NULL,
+  status TEXT NOT NULL,
+  flags TEXT NOT NULL DEFAULT '',
+  dup_of TEXT,
+  note TEXT,
+  created_at INTEGER NOT NULL,
+  reviewed_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_suggest_user ON suggestions(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_suggest_status ON suggestions(status, created_at);
 `;
+
+export interface Suggestion {
+  id: string;
+  kind: SuggestKind;
+  title: string;
+  body: string;
+  players: string;
+  category: string;
+  status: SuggestStatus;
+  flags: string[];
+  dupOf: string | null;
+  note: string | null;
+  createdAt: number;
+  reviewedAt: number | null;
+  /** 管理者清單用：有幾則重複的建議指向這一則。 */
+  alsoAsked?: number;
+}
 
 const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 
@@ -191,5 +226,59 @@ export class Store {
     if (!r || r.completed_at !== null || this.now() - r.started_at < AD_SECONDS * 1000) return false;
     this.db.prepare('UPDATE ad_views SET completed_at = ? WHERE id = ?').run(this.now(), adId);
     return true;
+  }
+
+  /* ---------- 建議表單 ---------- */
+
+  private suggestion(r: Record<string, unknown>): Suggestion {
+    return {
+      id: r.id as string, kind: r.kind as SuggestKind, title: r.title as string, body: r.body as string,
+      players: r.players as string, category: r.category as string, status: r.status as SuggestStatus,
+      flags: (r.flags as string) ? (r.flags as string).split(',') : [], dupOf: (r.dup_of as string | null) ?? null,
+      note: (r.note as string | null) ?? null, createdAt: r.created_at as number, reviewedAt: (r.reviewed_at as number | null) ?? null,
+    };
+  }
+
+  /** 送出建議：先自動篩選，通過才存；回傳存下來的那一筆（狀態可能是待審或重複）。 */
+  addSuggestion(userId: string, raw: Record<string, unknown>): Suggestion | { error: string } {
+    const since = this.now() - 86_400_000;
+    const n = (this.db.prepare('SELECT COUNT(*) AS n FROM suggestions WHERE user_id = ? AND created_at > ?').get(userId, since) as { n: number }).n;
+    if (n >= SUGGEST_PER_DAY) return { error: 'too_many_suggestions' };
+    const existing = this.db.prepare("SELECT id, title FROM suggestions WHERE status IN ('pending','approved','done')").all() as { id: string; title: string }[];
+    const r = screenSuggestion(raw, existing);
+    if (!r.ok) return { error: r.error };
+    const id = randomUUID();
+    this.db
+      .prepare('INSERT INTO suggestions (id, user_id, kind, title, body, players, category, status, flags, dup_of, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .run(id, userId, r.input.kind, r.input.title, r.input.body, r.input.players, r.input.category, r.status, r.flags.join(','), r.dupOf, r.note, this.now());
+    return this.getSuggestion(id)!;
+  }
+
+  getSuggestion(id: string): Suggestion | null {
+    const r = this.db.prepare('SELECT * FROM suggestions WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+    return r ? this.suggestion(r) : null;
+  }
+
+  mySuggestions(userId: string): Suggestion[] {
+    return (this.db.prepare('SELECT * FROM suggestions WHERE user_id = ? ORDER BY created_at DESC LIMIT 50').all(userId) as Record<string, unknown>[]).map((r) => this.suggestion(r));
+  }
+
+  /** 管理者清單：可依狀態篩選；附上「幾人也建議」。 */
+  listSuggestions(status: string | null): Suggestion[] {
+    const rows = (status && SUGGEST_STATUSES.includes(status as SuggestStatus)
+      ? this.db.prepare('SELECT * FROM suggestions WHERE status = ? ORDER BY created_at DESC LIMIT 200').all(status)
+      : this.db.prepare('SELECT * FROM suggestions ORDER BY created_at DESC LIMIT 200').all()) as Record<string, unknown>[];
+    const dup = this.db.prepare('SELECT COUNT(*) AS n FROM suggestions WHERE dup_of = ?');
+    return rows.map((r) => ({ ...this.suggestion(r), alsoAsked: (dup.get(r.id as string) as { n: number }).n }));
+  }
+
+  /** 管理者審核：收錄、退回、已上線，可附一句說明給建議者。 */
+  reviewSuggestion(id: unknown, status: unknown, note: unknown): Suggestion | { error: string } {
+    if (typeof id !== 'string' || !SUGGEST_STATUSES.includes(status as SuggestStatus) || status === 'duplicate') return { error: 'bad_request' };
+    const text = typeof note === 'string' ? [...note.trim()].slice(0, 200).join('') : '';
+    const cur = this.getSuggestion(id);
+    if (!cur) return { error: 'not_found' };
+    this.db.prepare('UPDATE suggestions SET status = ?, note = ?, reviewed_at = ? WHERE id = ?').run(status as string, text || cur.note, this.now(), id);
+    return this.getSuggestion(id)!;
   }
 }

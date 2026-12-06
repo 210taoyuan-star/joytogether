@@ -7,6 +7,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { RoomManager, cleanName, type HostOp, type Outgoing } from './rooms.ts';
 import { AD_SECONDS, Store, type User } from './store.ts';
+import { timingSafeEqual } from 'node:crypto';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const DIST = path.join(ROOT, 'dist');
@@ -131,8 +132,22 @@ function ensureUser(req: http.IncomingMessage, res: http.ServerResponse): User {
   return g.user;
 }
 
+/** 管理者金鑰：環境變數 ADMIN_KEY；沒設定就關閉管理功能。 */
+const ADMIN_KEY = process.env.ADMIN_KEY ?? '';
+function isAdmin(req: http.IncomingMessage): boolean {
+  const got = Buffer.from(String(req.headers['x-admin-key'] ?? ''));
+  const want = Buffer.from(ADMIN_KEY);
+  return ADMIN_KEY.length >= 16 && got.length === want.length && timingSafeEqual(got, want);
+}
+
 async function api(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): Promise<void> {
   if (req.method === 'GET' && pathname === '/api/v1/me') return json(res, 200, publicUser(ensureUser(req, res)));
+  if (req.method === 'GET' && pathname === '/api/v1/suggestions/mine') return json(res, 200, { items: store.mySuggestions(ensureUser(req, res).id) });
+  if (req.method === 'GET' && pathname === '/api/v1/admin/suggestions') {
+    if (!isAdmin(req)) return json(res, 403, { code: 'admin_only' });
+    const status = new URL(req.url ?? '/', 'http://x').searchParams.get('status');
+    return json(res, 200, { items: store.listSuggestions(status) });
+  }
   if (req.method !== 'POST') return json(res, 405, { code: 'method_not_allowed' });
   // 跨站請求防護：POST 必須來自同一個網站
   const origin = req.headers.origin;
@@ -161,6 +176,18 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, pathname
       const g = store.createGuest();
       setSession(req, res, g.token);
       return json(res, 200, publicUser(g.user));
+    }
+    case '/api/v1/suggestions': {
+      if (tooMany(ip)) return json(res, 429, { code: 'rate_limited' });
+      const r = store.addSuggestion(ensureUser(req, res).id, body);
+      if ('error' in r) return json(res, r.error === 'too_many_suggestions' ? 429 : 400, { code: r.error });
+      return json(res, 200, r);
+    }
+    case '/api/v1/admin/suggestions/review': {
+      if (!isAdmin(req)) return json(res, 403, { code: 'admin_only' });
+      const r = store.reviewSuggestion(body.id, body.status, body.note);
+      if ('error' in r) return json(res, 400, { code: r.error });
+      return json(res, 200, r);
     }
     default:
       return json(res, 404, { code: 'not_found' });

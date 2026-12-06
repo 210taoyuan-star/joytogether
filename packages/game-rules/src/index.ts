@@ -21,6 +21,7 @@ export { PRAISE_PACK_NAMES, PRAISE_QUALITIES, PRAISE_LESSONS, type PraisePack } 
 export { GRATITUDE_PACK_NAMES, GRATITUDE_PROMPTS, type GratitudePack } from './gratitude.ts';
 export { FAITH_SCENARIOS, type FaithScenario } from './faith.ts';
 export { SPECTRUMS, spectrumPoints } from './spectrum.ts';
+export { GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter } from './catalog.ts';
 export { praise, gratitude, faith, spectrum, guessNumber, wheel, commonGround, aiQuiz, majority, whoMost, twoTruths, estimate, caption, story, knowMe, values, pairs, festQuiz, couple, dateDice };
 
 export const GAMES: Record<GameId, GameDef> = {

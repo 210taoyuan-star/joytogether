@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { GAMES, GAME_GROUPS, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
+import { GAMES, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
 import { GuessNumber } from './games/GuessNumber.tsx';
@@ -11,6 +11,7 @@ import { DateDice } from './games/DateDice.tsx';
 import { Ranking } from './games/Ranking.tsx';
 import type { GameProps } from './games/common.ts';
 import { Avatar } from './Avatar.tsx';
+import { SuggestForm, AdminPage } from './Suggest.tsx';
 
 const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
   guessNumber: GuessNumber,
@@ -38,6 +39,12 @@ const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
 export function App() {
   const [lang, setLang] = useState<Lang>(initialLang);
   const conn = useConnection(lang);
+  const [hash, setHash] = useState(() => location.hash);
+  useEffect(() => {
+    const on = () => setHash(location.hash);
+    addEventListener('hashchange', on);
+    return () => removeEventListener('hashchange', on);
+  }, []);
   const toggleLang = () => {
     const l = lang === 'zh' ? 'en' : 'zh';
     setLang(l);
@@ -47,7 +54,7 @@ export function App() {
   return (
     <LangCtx.Provider value={lang}>
       <div className="app">
-        {conn.room ? <RoomScreen conn={conn} room={conn.room} onLang={toggleLang} /> : <Home conn={conn} onLang={toggleLang} />}
+        {hash === '#admin' ? <AdminPage /> : conn.room ? <RoomScreen conn={conn} room={conn.room} onLang={toggleLang} /> : <Home conn={conn} onLang={toggleLang} />}
         <StatusBar conn={conn} />
       </div>
     </LangCtx.Provider>
@@ -90,6 +97,7 @@ function Home({ conn, onLang }: { conn: Conn; onLang: () => void }) {
     }
   };
   const busy = conn.status !== 'open';
+  const [suggest, setSuggest] = useState(false);
   const invited = code.length >= 4;
 
   return (
@@ -131,6 +139,8 @@ function Home({ conn, onLang }: { conn: Conn; onLang: () => void }) {
         {busy && <p className="hint">{t('connecting')}</p>}
       </section>
       <Account conn={conn} name={name} />
+      <button className="link suggestlink" onClick={() => setSuggest(true)}>💡 {t('suggestOpen')}</button>
+      {suggest && <SuggestForm onClose={() => setSuggest(false)} />}
       {conn.notice === 'kicked' && <p className="notice">{t('kicked')}</p>}
     </main>
   );
@@ -340,20 +350,7 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
       <section className="card">
         <h2>{isHost ? t('pickGame') : t('nowPlaying')}</h2>
         {isHost ? (
-          <div className="games">
-            {GAME_GROUPS.map((g) => (
-              <div key={g.name.en} className="gamegroup">
-                <h3>{tx(g.name)}</h3>
-                {g.ids.map((id) => (
-                  <button key={id} className={`gamecard g-${id} ${room.gameId === id ? 'on' : ''}`} aria-pressed={room.gameId === id} onClick={() => conn.host('selectGame', { gameId: id })}>
-                    <b>{tx(GAMES[id].name)}</b>
-                    <span>{tx(GAMES[id].desc)}</span>
-                    {GAMES[id].humansOnly && <span className="humans">{t('humansOnly')}</span>}
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
+          <GamePicker conn={conn} room={room} />
         ) : (
           <div className={`gamecard g-${room.gameId} on static`}>
             <b>{tx(game.name)}</b>
@@ -395,6 +392,61 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
 }
 
 /** 倒數計時：伺服器給剩下的毫秒，畫面每秒更新；時間到由伺服器結束這一場。 */
+/** 大廳選遊戲：依目的、長度、人數、AI、關鍵字篩選；找不到就可以建議新遊戲。 */
+function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
+  const { t, tx } = useT();
+  const [f, setF] = useState<GameFilter>(NO_FILTER);
+  const [suggest, setSuggest] = useState(false);
+  const humans = room.players.filter((p) => !p.isBot).length;
+  const seats = { all: room.players.length, humans };
+  const fitOn = f.seats !== null;
+  const shown = filterGames(GAMES, GAME_GROUPS, { ...f, seats: fitOn ? seats : null });
+  const count = shown.reduce((n, g) => n + g.ids.length, 0);
+  const total = GAME_GROUPS.reduce((n, g) => n + g.ids.length, 0);
+  const set = (o: Partial<GameFilter>) => setF((x) => ({ ...x, ...o }));
+  const chip = (on: boolean, label: string, onClick: () => void) => (
+    <button className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={onClick}>{label}</button>
+  );
+  return (
+    <>
+      <div className="finder">
+        <input type="search" value={f.query} maxLength={20} placeholder={t('findPh')} aria-label={t('findPh')} onChange={(e) => set({ query: e.target.value })} />
+        <div className="chips">
+          {chip(f.group === null, t('optAllGroups'), () => set({ group: null }))}
+          {GAME_GROUPS.map((g, i) => chip(f.group === i, tx(g.name), () => set({ group: f.group === i ? null : i })))}
+        </div>
+        <div className="chips">
+          {chip(f.length === 'any', t('anyLength'), () => set({ length: 'any' }))}
+          {(Object.keys(LENGTH_NAMES) as Exclude<LengthFilter, 'any'>[]).map((k) => chip(f.length === k, tx(LENGTH_NAMES[k]), () => set({ length: f.length === k ? 'any' : k })))}
+        </div>
+        <div className="chips">
+          {chip(fitOn, t('fitsNow', room.players.length), () => set({ seats: fitOn ? null : seats }))}
+          {chip(f.aiOk, t('aiOk'), () => set({ aiOk: !f.aiOk }))}
+        </div>
+        <p className="muted small">{t('matchCount', count, total)}</p>
+      </div>
+      <div className="games">
+        {shown.map(({ group, ids }) => (
+          <div key={group} className="gamegroup">
+            <h3>{tx(GAME_GROUPS[group].name)}</h3>
+            {ids.map((id) => (
+              <button key={id} className={`gamecard g-${id} ${room.gameId === id ? 'on' : ''}`} aria-pressed={room.gameId === id} onClick={() => conn.host('selectGame', { gameId: id })}>
+                <b>{tx(GAMES[id].name)}</b>
+                <span>{tx(GAMES[id].desc)}</span>
+                <span className="gamemeta">{t('aboutMin', GAME_MINUTES[id])} · {t('playersRange', GAMES[id].minPlayers, GAMES[id].maxPlayers)}</span>
+                {GAMES[id].humansOnly && <span className="humans">{t('humansOnly')}</span>}
+              </button>
+            ))}
+          </div>
+        ))}
+        {count === 0 && <p className="notice">{t('noMatch')}</p>}
+      </div>
+      <button className="link suggestlink" onClick={() => setSuggest(true)}>💡 {t('suggestOpen')}</button>
+      {suggest && <SuggestForm onClose={() => setSuggest(false)} />}
+    </>
+  );
+}
+
 /** 主持人可以選的每場時間（分鐘），和伺服器 TIMER_CHOICES 一致；0 = 不限時，最長 25。 */
 const TIMER_CHOICES = [0, 3, 5, 10, 15, 20, 25];
 
