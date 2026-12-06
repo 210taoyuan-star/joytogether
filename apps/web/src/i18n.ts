@@ -9,7 +9,7 @@ const S = {
   yourName: { zh: '你的名字', en: 'Your name' },
   namePh: { zh: '例如：小明', en: 'e.g. Alex' },
   createRoom: { zh: '開一場，我來主持', en: 'Host a game' },
-  createHint: { zh: '免費，最多 8 人，不用下載', en: 'Free, up to 8 people, no download' },
+  createHint: { zh: '免費，最多 7 人，不用下載', en: 'Free, up to 7 people, no download' },
   joinTitle: { zh: '加入朋友的房間', en: 'Join a friend' },
   codePh: { zh: '輸入房號', en: 'Room code' },
   join: { zh: '加入', en: 'Join' },

@@ -107,7 +107,7 @@ export type HostOp =
   | { op: 'setTimer'; minutes: unknown }
   | { op: 'lobby' };
 
-export const CAPACITY = 8; // 免費主持方案單場上限，AI 也占座位
+export const CAPACITY = 7; // 免費主持方案單場上限，AI 也占座位
 export const MAX_BOTS = 4;
 /** 每場最長 25 分鐘；主持人可以選的時間。 */
 export const MAX_MINUTES = 25;
