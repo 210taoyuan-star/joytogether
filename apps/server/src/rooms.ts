@@ -18,6 +18,8 @@ export interface Player {
   userId: string | null;
   /** 這一場需要看的獎勵廣告（測試版位）。 */
   ad: { id: string; since: number } | null;
+  /** 允許入鏡：true 可以、false 不要、null 還沒回答。 */
+  photoOk: boolean | null;
 }
 
 export interface Room {
@@ -40,6 +42,10 @@ export interface Room {
   minutes: number;
   /** 這一場的結束時間；沒有限時或不在進行中時為 null。 */
   endsAt: number | null;
+  /** 主持人最近一次喊「拍大合照」的時間。 */
+  photoCall: number | null;
+  /** 相簿有變動就加一，客戶端看到就重新讀相簿。 */
+  photoRev: number;
 }
 
 export interface BoardEntry {
@@ -61,6 +67,7 @@ export interface PlayerView {
   isBot: boolean;
   connected: boolean;
   spectator: boolean;
+  photoOk: boolean | null;
 }
 
 export interface RoomView {
@@ -77,6 +84,7 @@ export interface RoomView {
   board: BoardRow[];
   /** 倒數計時：minutes = 設定，leftMs = 這一場剩下的毫秒（不限時或未開始為 null）。 */
   timer: { minutes: number; leftMs: number | null };
+  photo: { call: number | null; rev: number };
   /** 只給本人：這場要不要先看廣告、免費場次還剩幾次。 */
   me: { ad: { seconds: number; since: number } | null; quota: { used: number; free: number; left: number } | null };
 }
@@ -105,6 +113,7 @@ export type HostOp =
   | { op: 'restart' }
   | { op: 'end' }
   | { op: 'setTimer'; minutes: unknown }
+  | { op: 'photoCall' }
   | { op: 'lobby' };
 
 export const CAPACITY = 8; // 免費主持方案單場上限，AI 也占座位
@@ -176,7 +185,7 @@ export class RoomManager {
     const room: Room = {
       code, hostId: player.id, lang, gameId: 'commonGround', gameOptions: {}, phase: 'LOBBY',
       players: [player], state: null, session: 0, capacity: CAPACITY, createdAt: t, lastActive: t, recentActionIds: [], board: {},
-      minutes: 0, endsAt: null,
+      minutes: 0, endsAt: null, photoCall: null, photoRev: 0,
     };
     this.rooms.set(code, room);
     return { room, player };
@@ -286,6 +295,10 @@ export class RoomManager {
         room.minutes = m;
         break;
       }
+      case 'photoCall': {
+        room.photoCall = this.now();
+        break;
+      }
       case 'lobby': {
         this.stopClock(room);
         room.phase = 'LOBBY';
@@ -345,6 +358,23 @@ export class RoomManager {
     this.clockTimers.get(room.code)?.();
     this.clockTimers.delete(room.code);
     room.endsAt = null;
+  }
+
+  /** 玩家設定自己允不允許入鏡（大合照前會問）。 */
+  photoConsent(code: string, playerId: string, ok: unknown): void {
+    const room = this.rooms.get(code);
+    const p = room?.players.find((x) => x.id === playerId);
+    if (!room || !p || typeof ok !== 'boolean') return;
+    p.photoOk = ok;
+    this.broadcast(room);
+  }
+
+  /** 相簿有新照片、審核完成或被移除：通知房間裡的人重新讀相簿。 */
+  photosChanged(code: string): void {
+    const room = this.rooms.get(code);
+    if (!room) return;
+    room.photoRev += 1;
+    this.broadcast(room);
   }
 
   /** 玩家中途退出這一場：留在房間觀戰，下一場（或重新開始）再一起玩。 */
@@ -439,9 +469,10 @@ export class RoomManager {
       gameOptions: room.gameOptions,
       capacity: room.capacity,
       session: room.session,
-      players: room.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, connected: p.isBot || p.connected, spectator: p.spectator })),
+      players: room.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, connected: p.isBot || p.connected, spectator: p.spectator, photoOk: p.isBot ? null : p.photoOk })),
       game: room.state === null ? null : game.view(room.state, me && !me.spectator ? playerId : null),
       board: this.boardRows(room),
+      photo: { call: room.photoCall, rev: room.photoRev },
       timer: { minutes: room.minutes, leftMs: room.phase === 'RUNNING' && room.endsAt !== null ? Math.max(0, room.endsAt - this.now()) : null },
       me: {
         ad: me?.ad && this.ent ? { seconds: this.ent.adSeconds, since: me.ad.since } : null,
@@ -567,7 +598,7 @@ export class RoomManager {
   }
 
   newPlayer(name: string, isBot: boolean): Player {
-    return { id: randomUUID(), name, isBot, token: randomBytes(18).toString('base64url'), connected: !isBot, disconnectedAt: null, spectator: false, userId: null, ad: null };
+    return { id: randomUUID(), name, isBot, token: randomBytes(18).toString('base64url'), connected: !isBot, disconnectedAt: null, spectator: false, userId: null, ad: null, photoOk: null };
   }
 
   newCode(): string {

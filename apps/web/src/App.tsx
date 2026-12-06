@@ -12,6 +12,7 @@ import { Ranking } from './games/Ranking.tsx';
 import type { GameProps } from './games/common.ts';
 import { Avatar } from './Avatar.tsx';
 import { SuggestForm, AdminPage } from './Suggest.tsx';
+import { AlbumPanel, MyAlbums, PhotoCallPrompt } from './Album.tsx';
 
 const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
   guessNumber: GuessNumber,
@@ -139,6 +140,7 @@ function Home({ conn, onLang }: { conn: Conn; onLang: () => void }) {
         {busy && <p className="hint">{t('connecting')}</p>}
       </section>
       <Account conn={conn} name={name} />
+      <MyAlbums />
       <button className="link suggestlink" onClick={() => setSuggest(true)}>💡 {t('suggestOpen')}</button>
       {suggest && <SuggestForm onClose={() => setSuggest(false)} />}
       {conn.notice === 'kicked' && <p className="notice">{t('kicked')}</p>}
@@ -241,6 +243,7 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
   const { t } = useT();
   const isHost = room.hostId === room.you;
   const [confirm, setConfirm] = useState<null | 'leave' | 'end' | 'restart' | 'sitOut'>(null);
+  const [album, setAlbum] = useState(false);
   const names = Object.fromEntries(room.players.map((p) => [p.id, p.name]));
   const nameOf = (id: string | null | undefined) => (id ? names[id] ?? '—' : '—');
   const View = GAME_VIEWS[room.gameId];
@@ -254,6 +257,7 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
           <b>{room.code}</b>
         </div>
         <div className="topactions">
+          <button className="link" onClick={() => setAlbum(true)}>📷 {t('albumOpen')}</button>
           <button className="link" onClick={onLang}>{t('langSwitch')}</button>
           <button className="link" onClick={() => setConfirm('leave')}>{t('leave')}</button>
         </div>
@@ -290,6 +294,8 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
         </>
       )}
 
+      {album && <AlbumPanel conn={conn} room={room} isHost={isHost} onClose={() => setAlbum(false)} />}
+      <PhotoCallPrompt conn={conn} room={room} />
       {room.me.ad && room.phase === 'RUNNING' && <AdGate key={room.me.ad.since} ad={room.me.ad} onDone={conn.adDone} />}
 
       {confirm && (

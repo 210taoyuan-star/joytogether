@@ -2,6 +2,7 @@
 // 測試階段用 Node 內建 SQLite；介面集中在 Store 類別，正式環境換 PostgreSQL 時只改這一層。
 import { DatabaseSync } from 'node:sqlite';
 import { SUGGEST_PER_DAY, SUGGEST_STATUSES, screenSuggestion, type SuggestKind, type SuggestStatus } from './suggestions.ts';
+import { PHOTO_DAYS, PHOTOS_PER_ROOM } from './photos.ts';
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 
 /** 一般玩家前三次實際開始的遊戲免費且免廣告；第四次起看獎勵廣告。 */
@@ -66,7 +67,51 @@ CREATE TABLE IF NOT EXISTS suggestions (
 );
 CREATE INDEX IF NOT EXISTS idx_suggest_user ON suggestions(user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_suggest_status ON suggestions(status, created_at);
+CREATE TABLE IF NOT EXISTS photos (
+  id TEXT PRIMARY KEY,
+  room_key TEXT NOT NULL,
+  room_code TEXT NOT NULL,
+  uploader_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  uploader_name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('group','upload')),
+  status TEXT NOT NULL CHECK (status IN ('checking','review','ok','blocked','removed')),
+  reason TEXT,
+  bytes INTEGER NOT NULL,
+  hash TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_photos_room ON photos(room_key, created_at);
+CREATE INDEX IF NOT EXISTS idx_photos_status ON photos(status, created_at);
+CREATE TABLE IF NOT EXISTS photo_blocks (
+  hash TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_photo_blocks_hash ON photo_blocks(hash);
+CREATE INDEX IF NOT EXISTS idx_photo_blocks_user ON photo_blocks(user_id, at);
+CREATE TABLE IF NOT EXISTS album_members (
+  room_key TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  room_code TEXT NOT NULL,
+  joined_at INTEGER NOT NULL,
+  PRIMARY KEY (room_key, user_id)
+);
 `;
+
+export type PhotoStatus = 'checking' | 'review' | 'ok' | 'blocked' | 'removed';
+export interface Photo {
+  id: string;
+  roomKey: string;
+  roomCode: string;
+  uploaderId: string;
+  uploaderName: string;
+  kind: 'group' | 'upload';
+  status: PhotoStatus;
+  reason: string | null;
+  createdAt: number;
+  expiresAt: number;
+}
 
 export interface Suggestion {
   id: string;
@@ -280,5 +325,108 @@ export class Store {
     if (!cur) return { error: 'not_found' };
     this.db.prepare('UPDATE suggestions SET status = ?, note = ?, reviewed_at = ? WHERE id = ?').run(status as string, text || cur.note, this.now(), id);
     return this.getSuggestion(id)!;
+  }
+
+  /* ---------- 房間相簿 ---------- */
+
+  private photo(r: Record<string, unknown>): Photo {
+    return {
+      id: r.id as string, roomKey: r.room_key as string, roomCode: r.room_code as string, uploaderId: r.uploader_id as string,
+      uploaderName: r.uploader_name as string, kind: r.kind as Photo['kind'], status: r.status as PhotoStatus,
+      reason: (r.reason as string | null) ?? null, createdAt: r.created_at as number, expiresAt: r.expires_at as number,
+    };
+  }
+
+  /** 記錄誰可以看這個房間的相簿（在房間裡的真人）；聚會結束後 30 天內還能從「我的相簿」打開。 */
+  addAlbumMembers(roomKey: string, roomCode: string, userIds: string[]): void {
+    const st = this.db.prepare('INSERT OR IGNORE INTO album_members (room_key, user_id, room_code, joined_at) VALUES (?, ?, ?, ?)');
+    for (const u of userIds) st.run(roomKey, u, roomCode, this.now());
+  }
+
+  isAlbumMember(roomKey: string, userId: string): boolean {
+    return !!this.db.prepare('SELECT 1 FROM album_members WHERE room_key = ? AND user_id = ?').get(roomKey, userId);
+  }
+
+  addPhoto(p: { roomKey: string; roomCode: string; uploaderId: string; uploaderName: string; kind: Photo['kind']; bytes: number; hash?: string }): Photo | { error: string } {
+    const n = (this.db.prepare("SELECT COUNT(*) AS n FROM photos WHERE room_key = ? AND status != 'removed'").get(p.roomKey) as { n: number }).n;
+    if (n >= PHOTOS_PER_ROOM) return { error: 'album_full' };
+    const id = randomUUID();
+    const t = this.now();
+    this.db
+      .prepare("INSERT INTO photos (id, room_key, room_code, uploader_id, uploader_name, kind, status, bytes, hash, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, 'checking', ?, ?, ?, ?)")
+      .run(id, p.roomKey, p.roomCode, p.uploaderId, p.uploaderName, p.kind, p.bytes, p.hash ?? '', t, t + PHOTO_DAYS * 86_400_000);
+    return this.getPhoto(id)!;
+  }
+
+  getPhoto(id: string): Photo | null {
+    const r = this.db.prepare('SELECT * FROM photos WHERE id = ?').get(id) as Record<string, unknown> | undefined;
+    return r ? this.photo(r) : null;
+  }
+
+  setPhotoStatus(id: string, status: PhotoStatus, reason: string | null): void {
+    this.db.prepare('UPDATE photos SET status = ?, reason = COALESCE(?, reason) WHERE id = ?').run(status, reason, id);
+    if (status === 'blocked') {
+      // 記住被擋的照片與上傳者：同一張再上傳會被規則直接擋下，上傳者 30 天內不能走「可信放行」
+      const r = this.db.prepare('SELECT hash, uploader_id FROM photos WHERE id = ?').get(id) as { hash: string; uploader_id: string } | undefined;
+      if (r) this.db.prepare('INSERT INTO photo_blocks (hash, user_id, at) VALUES (?, ?, ?)').run(r.hash, r.uploader_id, this.now());
+    }
+  }
+
+  isKnownBlocked(hash: string): boolean {
+    return !!hash && !!this.db.prepare('SELECT 1 FROM photo_blocks WHERE hash = ?').get(hash);
+  }
+
+  /** 規則用的上傳者紀錄：通過的照片數、30 天內被擋次數。 */
+  uploaderRecord(userId: string): { approved: number; strikes: number } {
+    const approved = (this.db.prepare("SELECT COUNT(*) AS n FROM photos WHERE uploader_id = ? AND status = 'ok'").get(userId) as { n: number }).n;
+    const strikes = (this.db.prepare('SELECT COUNT(*) AS n FROM photo_blocks WHERE user_id = ? AND at > ?').get(userId, this.now() - PHOTO_DAYS * 86_400_000) as { n: number }).n;
+    return { approved, strikes };
+  }
+
+  /** 相簿內容：大家看得到通過審核的；上傳者另外看得到自己審核中或沒通過的。 */
+  albumPhotos(roomKey: string, viewerId: string): Photo[] {
+    const t = this.now();
+    return (this.db
+      .prepare("SELECT * FROM photos WHERE room_key = ? AND expires_at > ? AND (status = 'ok' OR (uploader_id = ? AND status IN ('checking','review','blocked'))) ORDER BY created_at")
+      .all(roomKey, t, viewerId) as Record<string, unknown>[]).map((r) => this.photo(r));
+  }
+
+  /** 我的相簿：30 天內參加過、而且有照片的聚會。 */
+  myAlbums(userId: string): { roomKey: string; roomCode: string; first: number; count: number; cover: string | null }[] {
+    const t = this.now();
+    return (this.db
+      .prepare(
+        `SELECT m.room_key AS roomKey, m.room_code AS roomCode, MIN(p.created_at) AS first, COUNT(p.id) AS count,
+           (SELECT id FROM photos c WHERE c.room_key = m.room_key AND c.status = 'ok' AND c.expires_at > ? ORDER BY c.kind = 'group' DESC, c.created_at LIMIT 1) AS cover
+         FROM album_members m JOIN photos p ON p.room_key = m.room_key AND p.status = 'ok' AND p.expires_at > ?
+         WHERE m.user_id = ? GROUP BY m.room_key ORDER BY first DESC LIMIT 50`,
+      )
+      .all(t, t, userId) as { roomKey: string; roomCode: string; first: number; count: number; cover: string | null }[]);
+  }
+
+  /** 移除照片：上傳者、照片裡的人（同房間的成員）都可以要求，立刻不再顯示。 */
+  removePhoto(id: string, userId: string): Photo | { error: string } {
+    const p = this.getPhoto(id);
+    if (!p || p.status === 'removed') return { error: 'not_found' };
+    if (p.uploaderId !== userId && !this.isAlbumMember(p.roomKey, userId)) return { error: 'not_found' };
+    this.setPhotoStatus(id, 'removed', p.uploaderId === userId ? 'uploader' : 'member_request');
+    return this.getPhoto(id)!;
+  }
+
+  /** 管理者審核佇列。 */
+  photoQueue(status: PhotoStatus | null): Photo[] {
+    const rows = (status
+      ? this.db.prepare('SELECT * FROM photos WHERE status = ? ORDER BY created_at DESC LIMIT 200').all(status)
+      : this.db.prepare("SELECT * FROM photos WHERE status != 'removed' ORDER BY created_at DESC LIMIT 200").all()) as Record<string, unknown>[];
+    return rows.map((r) => this.photo(r));
+  }
+
+  /** 過期（30 天）或已移除的照片：回傳要刪檔的 id，資料列一併刪除。 */
+  purgePhotos(): string[] {
+    const t = this.now();
+    const ids = (this.db.prepare("SELECT id FROM photos WHERE expires_at <= ? OR status IN ('removed','blocked')").all(t) as { id: string }[]).map((r) => r.id);
+    this.db.prepare("DELETE FROM photos WHERE expires_at <= ? OR status IN ('removed','blocked')").run(t);
+    this.db.prepare('DELETE FROM album_members WHERE joined_at <= ? AND room_key NOT IN (SELECT room_key FROM photos)').run(t - PHOTO_DAYS * 86_400_000);
+    return ids;
   }
 }

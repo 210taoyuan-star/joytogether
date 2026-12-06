@@ -181,6 +181,7 @@ export function useConnection(lang: Lang) {
     sitOut: () => send({ t: 'sitOut' }),
     host: (op: string, extra: Record<string, unknown> = {}) => send({ t: 'host', op, ...extra }),
     act: (action: Record<string, unknown>) => send({ t: 'action', id: uid(), action }),
+    photoConsent: (ok: boolean) => send({ t: 'photoConsent', ok }),
   };
 }
 

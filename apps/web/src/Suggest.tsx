@@ -1,6 +1,7 @@
 // 建議表單（玩家）與建議審核頁（管理者）。伺服器會先自動篩選，再進入審核。
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useT } from './i18n.ts';
+import { AdminPhotos } from './Album.tsx';
 
 type Kind = 'game' | 'content' | 'feature';
 type Status = 'pending' | 'approved' | 'rejected' | 'done' | 'duplicate';
@@ -132,6 +133,7 @@ export function AdminPage() {
   const [items, setItems] = useState<Suggestion[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
+  const [tab, setTab] = useState<'suggest' | 'photos'>('suggest');
 
   const load = useCallback(async () => {
     try {
@@ -173,6 +175,13 @@ export function AdminPage() {
       )}
       {err && <p className="formerr" role="alert">{terr(err)}</p>}
       {ok && (
+        <div className="chips tabs">
+          <button className={`chip ${tab === 'suggest' ? 'on' : ''}`} onClick={() => setTab('suggest')}>💡 {t('adminTabSuggest')}</button>
+          <button className={`chip ${tab === 'photos' ? 'on' : ''}`} onClick={() => setTab('photos')}>📷 {t('adminTabPhotos')}</button>
+        </div>
+      )}
+      {ok && tab === 'photos' && <AdminPhotos adminKey={key} />}
+      {ok && tab === 'suggest' && (
         <>
           <div className="chips">
             <button className={`chip ${status === '' ? 'on' : ''}`} onClick={() => setStatus('')}>{t('adminAll')}</button>

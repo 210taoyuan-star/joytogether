@@ -8,6 +8,10 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import { RoomManager, cleanName, type HostOp, type Outgoing } from './rooms.ts';
 import { AD_SECONDS, Store, type User } from './store.ts';
 import { timingSafeEqual } from 'node:crypto';
+import { readFile as readFileP, writeFile, unlink } from 'node:fs/promises';
+import { PHOTO_MAX_BYTES, claudeReviewer, reviewPipeline, stripJpegMeta, type ReviewMode } from './photos.ts';
+import { createHash } from 'node:crypto';
+import type { Photo } from './store.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const DIST = path.join(ROOT, 'dist');
@@ -35,6 +39,23 @@ const manager = new RoomManager({
   },
 });
 setInterval(() => manager.sweep(), 30_000).unref();
+
+/* ---------- 房間相簿 ---------- */
+
+// 照片檔放在家目錄（不要放進 Google Drive 同步資料夾）；正式上線改用雲端儲存。
+const PHOTO_DIR = process.env.PHOTO_DIR || path.join(os.homedir(), '.joytogether', 'photos');
+mkdirSync(PHOTO_DIR, { recursive: true });
+// AI 審核：PHOTO_AI=claude 才啟用（需要 ANTHROPIC_API_KEY 或 ant auth login）；沒有 AI 時需要 AI 的照片改人工審核
+const aiReviewer = process.env.PHOTO_AI === 'claude' ? claudeReviewer() : null;
+// 審核模式：初期 ai（每張都給 AI）；後期 rules（規則先判斷，判斷不了才用 AI）
+const reviewMode: ReviewMode = process.env.PHOTO_REVIEW === 'rules' ? 'rules' : 'ai';
+const photoFile = (id: string) => path.join(PHOTO_DIR, `${id.replace(/[^a-f0-9-]/g, '')}.jpg`);
+async function purgePhotos(): Promise<void> {
+  for (const id of store.purgePhotos()) await unlink(photoFile(id)).catch(() => {});
+}
+void purgePhotos();
+setInterval(() => void purgePhotos(), 60 * 60_000).unref();
+console.log(`[photos] 審核：${reviewMode === 'rules' ? '規則 → ' : ''}${aiReviewer ? `AI（${aiReviewer.name}）` : 'AI 未設定'} → 人工${aiReviewer ? '' : '（設定 PHOTO_AI=claude 可啟用 AI）'}`);
 
 /* ---------- HTTP ---------- */
 
@@ -132,6 +153,122 @@ function ensureUser(req: http.IncomingMessage, res: http.ServerResponse): User {
   return g.user;
 }
 
+async function readBody(req: http.IncomingMessage, max: number): Promise<Buffer | null> {
+  let size = 0;
+  const chunks: Buffer[] = [];
+  for await (const c of req) {
+    size += (c as Buffer).length;
+    if (size > max) return null;
+    chunks.push(c as Buffer);
+  }
+  return Buffer.concat(chunks);
+}
+
+const photoView = (p: Photo, viewer: string) => ({
+  id: p.id, kind: p.kind, status: p.status, uploaderName: p.uploaderName, createdAt: p.createdAt, expiresAt: p.expiresAt, mine: p.uploaderId === viewer,
+});
+
+/** 目前在房間裡的真人（有身分的）才能上傳或看這個房間的相簿。 */
+function roomForUser(code: string, userId: string) {
+  const room = manager.rooms.get(code);
+  const player = room?.players.find((p) => !p.isBot && p.userId === userId);
+  if (!room || !player) return null;
+  const key = `${room.code}:${room.createdAt}`;
+  store.addAlbumMembers(key, room.code, room.players.filter((p) => !p.isBot && p.userId).map((p) => p.userId!));
+  return { room, player, key };
+}
+
+function sendImage(res: http.ServerResponse, buf: Buffer): void {
+  res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' }).end(buf);
+}
+
+async function photoApi(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): Promise<boolean> {
+  let m: RegExpMatchArray | null;
+  const url = new URL(req.url ?? '/', 'http://x');
+  if (req.method === 'POST' && (m = pathname.match(/^\/api\/v1\/rooms\/(\d{4,5})\/photos$/))) {
+    const origin = req.headers.origin;
+    if (!origin || new URL(origin).host !== req.headers.host) return json(res, 403, { code: 'bad_origin' }), true;
+    if (req.headers['content-type'] !== 'image/jpeg') return json(res, 400, { code: 'bad_photo' }), true;
+    const user = ensureUser(req, res);
+    const r = roomForUser(m[1], user.id);
+    if (!r) return json(res, 403, { code: 'not_in_room' }), true;
+    const raw = await readBody(req, PHOTO_MAX_BYTES);
+    const jpeg = raw && stripJpegMeta(raw);
+    if (!jpeg) return json(res, 400, { code: 'bad_photo' }), true;
+    const kind = url.searchParams.get('kind') === 'group' ? 'group' : 'upload';
+    const hash = createHash('sha256').update(jpeg).digest('hex');
+    const p = store.addPhoto({ roomKey: r.key, roomCode: r.room.code, uploaderId: user.id, uploaderName: r.player.name, kind, bytes: jpeg.length, hash });
+    if ('error' in p) return json(res, 400, { code: p.error }), true;
+    await writeFile(photoFile(p.id), jpeg, { mode: 0o600 });
+    json(res, 200, photoView(p, user.id));
+    manager.photosChanged(r.room.code);
+    // 審核在背景進行；結果出來再通知房間
+    void reviewPipeline(jpeg, { mode: reviewMode, ai: aiReviewer, knownBlocked: store.isKnownBlocked(hash), record: store.uploaderRecord(user.id) }).then((v) => {
+      if (store.getPhoto(p.id)?.status !== 'checking') return;
+      store.setPhotoStatus(p.id, v.status, v.reason);
+      manager.photosChanged(r.room.code);
+    });
+    return true;
+  }
+  if (req.method === 'GET' && (m = pathname.match(/^\/api\/v1\/rooms\/(\d{4,5})\/photos$/))) {
+    const user = ensureUser(req, res);
+    const r = roomForUser(m[1], user.id);
+    if (!r) return json(res, 403, { code: 'not_in_room' }), true;
+    return json(res, 200, { roomKey: r.key, items: store.albumPhotos(r.key, user.id).map((p) => photoView(p, user.id)) }), true;
+  }
+  if (req.method === 'GET' && pathname === '/api/v1/albums') {
+    return json(res, 200, { items: store.myAlbums(ensureUser(req, res).id) }), true;
+  }
+  if (req.method === 'GET' && (m = pathname.match(/^\/api\/v1\/albums\/(\d{4,5}:\d+)\/photos$/))) {
+    const user = ensureUser(req, res);
+    if (!store.isAlbumMember(m[1], user.id)) return json(res, 404, { code: 'not_found' }), true;
+    return json(res, 200, { roomKey: m[1], items: store.albumPhotos(m[1], user.id).map((p) => photoView(p, user.id)) }), true;
+  }
+  if (req.method === 'GET' && (m = pathname.match(/^\/api\/v1\/photos\/([a-f0-9-]{36})$/))) {
+    const user = ensureUser(req, res);
+    const p = store.getPhoto(m[1]);
+    const mine = p?.uploaderId === user.id;
+    const allowed = p && p.expiresAt > Date.now() && ((p.status === 'ok' && store.isAlbumMember(p.roomKey, user.id)) || (mine && p.status !== 'removed'));
+    if (!allowed) return json(res, 404, { code: 'not_found' }), true;
+    const buf = await readFileP(photoFile(p.id)).catch(() => null);
+    if (!buf) return json(res, 404, { code: 'not_found' }), true;
+    return sendImage(res, buf), true;
+  }
+  if (req.method === 'POST' && (m = pathname.match(/^\/api\/v1\/photos\/([a-f0-9-]{36})\/remove$/))) {
+    const origin = req.headers.origin;
+    if (!origin || new URL(origin).host !== req.headers.host) return json(res, 403, { code: 'bad_origin' }), true;
+    const user = ensureUser(req, res);
+    const r = store.removePhoto(m[1], user.id);
+    if ('error' in r) return json(res, 404, { code: r.error }), true;
+    await unlink(photoFile(r.id)).catch(() => {});
+    manager.photosChanged(r.roomCode);
+    return json(res, 200, { ok: true }), true;
+  }
+  if (pathname.startsWith('/api/v1/admin/photos')) {
+    if (!isAdmin(req)) return json(res, 403, { code: 'admin_only' }), true;
+    if (req.method === 'GET' && pathname === '/api/v1/admin/photos') {
+      const st = url.searchParams.get('status');
+      const ok = ['checking', 'review', 'ok', 'blocked'].includes(st ?? '');
+      return json(res, 200, { items: store.photoQueue(ok ? (st as Photo['status']) : null).map((p) => ({ ...photoView(p, ''), reason: p.reason, roomCode: p.roomCode })) }), true;
+    }
+    if (req.method === 'GET' && (m = pathname.match(/^\/api\/v1\/admin\/photos\/([a-f0-9-]{36})$/))) {
+      const buf = await readFileP(photoFile(m[1])).catch(() => null);
+      if (!buf) return json(res, 404, { code: 'not_found' }), true;
+      return sendImage(res, buf), true;
+    }
+    if (req.method === 'POST' && pathname === '/api/v1/admin/photos/review') {
+      const body = await readJson(req);
+      const p = typeof body?.id === 'string' ? store.getPhoto(body.id) : null;
+      if (!p || (body!.status !== 'ok' && body!.status !== 'blocked')) return json(res, 400, { code: 'bad_request' }), true;
+      store.setPhotoStatus(p.id, body!.status as 'ok' | 'blocked', 'admin');
+      if (body!.status === 'blocked') await unlink(photoFile(p.id)).catch(() => {});
+      manager.photosChanged(p.roomCode);
+      return json(res, 200, { ok: true }), true;
+    }
+  }
+  return false;
+}
+
 /** 管理者金鑰：環境變數 ADMIN_KEY；沒設定就關閉管理功能。 */
 const ADMIN_KEY = process.env.ADMIN_KEY ?? '';
 function isAdmin(req: http.IncomingMessage): boolean {
@@ -141,6 +278,7 @@ function isAdmin(req: http.IncomingMessage): boolean {
 }
 
 async function api(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): Promise<void> {
+  if (await photoApi(req, res, pathname)) return;
   if (req.method === 'GET' && pathname === '/api/v1/me') return json(res, 200, publicUser(ensureUser(req, res)));
   if (req.method === 'GET' && pathname === '/api/v1/suggestions/mine') return json(res, 200, { items: store.mySuggestions(ensureUser(req, res).id) });
   if (req.method === 'GET' && pathname === '/api/v1/admin/suggestions') {
@@ -322,6 +460,8 @@ wss.on('connection', (ws: Alive, req: http.IncomingMessage) => {
         return manager.host(bound.code, bound.playerId, msg as unknown as HostOp);
       case 'action':
         return manager.action(bound.code, bound.playerId, msg.id, msg.action);
+      case 'photoConsent':
+        return manager.photoConsent(bound.code, bound.playerId, msg.ok);
       case 'sitOut':
         return manager.sitOut(bound.code, bound.playerId);
       case 'adDone':

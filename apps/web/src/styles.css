@@ -358,3 +358,24 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 .tag.warn { background: #ffe1dc; color: #b3261e; display: inline-block; }
 .admin .card { margin-top: 12px; }
 .sgbody { white-space: pre-wrap; }
+
+/* 房間相簿 */
+.card.album { max-height: 90vh; overflow: auto; width: min(640px, 96vw); text-align: left; }
+.consent { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.notice.warnbox { background: #fff1c9; }
+.phgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
+.phcell { position: relative; padding: 0; border: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 1; background: var(--line); cursor: pointer; }
+.phcell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.phkind { position: absolute; top: 4px; left: 4px; font-size: .9rem; }
+.phstatus { position: absolute; bottom: 4px; left: 4px; right: 4px; font-size: .75rem; padding: 2px 6px; border-radius: 6px; background: rgba(255,241,201,.95); text-align: center; }
+.phstatus.ph-blocked { background: rgba(243,220,220,.95); }
+.photobox .card { width: min(720px, 96vw); }
+.photobox img { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; background: #000; }
+.photobox .phstatus { position: static; display: inline-block; }
+.albums { display: grid; gap: 8px; }
+.albumcard { display: flex; align-items: center; gap: 10px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: transparent; text-align: left; cursor: pointer; }
+.albumcard img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+.phadmin { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.phadmin img { width: 100%; border-radius: 8px; }
+.chips.tabs { margin: 10px 0; }
+.topactions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
