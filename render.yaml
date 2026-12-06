@@ -1,0 +1,13 @@
+# Render 一鍵部署設定（Blueprint）。免費方案閒置 15 分鐘會休眠，房間資料存在記憶體，重啟後會清空。
+services:
+  - type: web
+    name: joytogether
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"

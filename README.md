@@ -50,3 +50,14 @@ packages/game-rules 純 TypeScript 遊戲規則（可測試，前後端共用）
 ## 新增遊戲
 
 在 `packages/game-rules/src/` 實作 `GameDef`（`init`、`act`、`view`、`isOver`，可選 `botAction`），加進 `index.ts` 的 `GAMES`，再在 `apps/web/src/games/` 加一個畫面元件。`view()` 絕不能洩漏隱藏資訊。
+
+## 上線（給手機玩）
+
+用 [Render](https://render.com) 部署，設定都在 `render.yaml`：
+
+1. 用 GitHub 登入 Render，授權它讀取 `joytogether` 這個倉庫。
+2. 在 Render 選 **New → Blueprint**，選這個倉庫，按 **Apply**。
+3. 完成後會得到 `https://joytogether-xxxx.onrender.com`，手機打開或分享到 LINE 就能玩。之後每次推到 `main` 會自動重新部署。
+
+免費方案的限制：閒置 15 分鐘會休眠，下一個人打開要等約 1 分鐘；房間存在記憶體，重新部署或休眠後進行中的房間會消失。正式營運再換付費方案並把房間狀態放進 Redis。
+
