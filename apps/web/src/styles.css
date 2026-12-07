@@ -687,3 +687,22 @@ a.suggestlink { text-align: center; }
 .nextgame { width: 100%; }
 .upnext { text-align: center; margin: 12px 0; font-weight: 600; }
 .cartname small { display: block; font-weight: 400; }
+
+/* 動畫介紹 */
+.howto { margin: 14px 0; border-radius: 18px; padding: 12px 14px 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--teal) 14%, var(--card)), color-mix(in srgb, var(--coral) 12%, var(--card))); }
+.howhead { display: flex; justify-content: space-between; align-items: center; }
+.howhead h3 { margin: 0; font-size: 1rem; }
+.howstage { position: relative; display: grid; justify-items: center; gap: 6px; min-height: 150px; padding: 10px 6px 4px; text-align: center; }
+.howno { position: absolute; top: 6px; left: 6px; width: 30px; height: 30px; border-radius: 50%; background: var(--teal); color: #fff; font-weight: 800; display: grid; place-items: center; animation: howfade .4s ease both; }
+.howicon { font-size: 64px; line-height: 1.1; animation: howpop .6s cubic-bezier(.2,1.6,.4,1) both; }
+.howfinal { animation: howpop .6s cubic-bezier(.2,1.6,.4,1) both, howbob 1.2s ease-in-out .6s infinite; }
+.howtext { margin: 0; font-size: 1.2rem; font-weight: 700; animation: howslide .5s ease .15s both; }
+.howdots { display: flex; justify-content: center; gap: 8px; }
+.howdots button { width: 12px; height: 12px; min-height: 0; padding: 0; border-radius: 99px; border: 0; background: color-mix(in srgb, var(--ink) 20%, transparent); cursor: pointer; transition: width .3s, background .3s; }
+.howdots button.past { background: color-mix(in srgb, var(--teal) 55%, transparent); }
+.howdots button.on { width: 28px; background: var(--teal); }
+@keyframes howpop { from { transform: scale(.2) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes howslide { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes howfade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes howbob { 50% { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .howicon, .howfinal, .howtext, .howno { animation: howfade .3s ease both; } }

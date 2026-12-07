@@ -63,3 +63,4 @@ export const GAME_ORDER: GameId[] = GAME_GROUPS.flatMap((g) => g.ids);
 export function isGameId(x: unknown): x is GameId {
   return typeof x === 'string' && Object.hasOwn(GAMES, x);
 }
+export { HOW_TO, type HowStep } from './howto.ts';

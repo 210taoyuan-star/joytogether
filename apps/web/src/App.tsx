@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, KIDS_CAT_NAMES, SPEAK_CAT_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, SCENES, SCENE_GROUPS, SCENE_AUDIENCES, SCENE_GOALS, SCENE_TIMES, MODE_NAMES, MODE_ICONS, type PlayMode, type Text, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
+import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, KIDS_CAT_NAMES, SPEAK_CAT_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, HOW_TO, SCENES, SCENE_GROUPS, SCENE_AUDIENCES, SCENE_GOALS, SCENE_TIMES, MODE_NAMES, MODE_ICONS, type PlayMode, type Text, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
 import { VoiceReader, VoiceToggle } from './Voice.tsx';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
@@ -464,6 +464,7 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
             <span>{tx(game.desc)}</span>
           </div>
         )}
+        <HowToPlay id={room.gameId} key={`how-${room.gameId}`} />
         <WhyPlay id={room.gameId} />
         {isHost && <GameOptions conn={conn} room={room} />}
       </section>
@@ -572,6 +573,48 @@ function ModeTag({ mode }: { mode: PlayMode }) {
 }
 
 /** 這款遊戲為什麼值得玩：目的、收穫、玩法、感受。 */
+/** 動畫介紹：三個步驟自動輪播（每步約 2.8 秒、循環），點圓點可以跳到那一步，也可以暫停。 */
+function HowToPlay({ id }: { id: GameId }) {
+  const { t, tx } = useT();
+  const steps = HOW_TO[id];
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused) return;
+    const h = setTimeout(() => setI((x) => (x + 1) % (steps.length + 1)), i === steps.length ? 2000 : 2800);
+    return () => clearTimeout(h);
+  }, [i, paused, steps.length]);
+  const done = i === steps.length;
+  const st = steps[Math.min(i, steps.length - 1)]!;
+  return (
+    <div className={`howto g-${id}`} aria-roledescription={t('howTitle')}>
+      <div className="howhead">
+        <h3>🎬 {t('howTitle')}</h3>
+        <button className="link small" onClick={() => setPaused(!paused)}>{paused ? `▶ ${t('howPlay')}` : `⏸ ${t('howPause')}`}</button>
+      </div>
+      <div className="howstage" key={i} aria-live="polite">
+        {done ? (
+          <>
+            <span className="howicon howfinal" aria-hidden="true">{GAME_ICONS[id]}</span>
+            <p className="howtext">{t('howReady')}</p>
+          </>
+        ) : (
+          <>
+            <span className="howno">{i + 1}</span>
+            <span className="howicon" aria-hidden="true">{st.icon}</span>
+            <p className="howtext">{tx(st.text)}</p>
+          </>
+        )}
+      </div>
+      <div className="howdots">
+        {steps.map((_, k) => (
+          <button key={k} className={k === i ? 'on' : k < i ? 'past' : ''} aria-label={t('howStep', k + 1)} onClick={() => { setI(k); setPaused(true); }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function WhyPlay({ id }: { id: GameId }) {
   const { t, tx } = useT();
   const pp = GAME_PURPOSE[id];

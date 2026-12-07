@@ -18,3 +18,12 @@ test('every filter option matches at least one Chinese scene', () => {
     for (const g of SCENE_GOALS) assert.ok(zh.some((s) => s.goals.includes(g.id)), g.id);
     for (const t of SCENE_TIMES) assert.ok(zh.some((s) => s.time.includes(t.id)), t.id);
 });
+
+test('every game has a 3-step animated intro in both languages', async () => {
+  const { HOW_TO, GAMES } = await import('../src/index.ts');
+  for (const id of Object.keys(GAMES)) {
+    const steps = HOW_TO[id as keyof typeof HOW_TO];
+    assert.ok(steps && steps.length === 3, id);
+    for (const s of steps) assert.ok(s.icon && s.text.zh && s.text.en, id);
+  }
+});

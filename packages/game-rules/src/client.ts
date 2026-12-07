@@ -11,3 +11,4 @@ export { GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, ty
 export { AI_CATEGORY_NAMES, KIDS_CAT_NAMES, SPEAK_CAT_NAMES, CLUE_DECK_NAMES, GRATITUDE_PACK_NAMES, PRAISE_PACK_NAMES, TRIVIA_PACK_NAMES } from './names.ts';
 export { STAT_KEYS, STAT_NAMES, ACTS as LT_ACTS, ACT_NAMES, TITLES as LT_TITLES, type Plan as LifePlan, type StatKey } from './lifeTownMeta.ts';
 export { LANES as ET_LANES, LANE_NAMES, MOVE_NAMES, ROLES as ET_ROLES, TOWER_AT, BASE_AT, BOOST_COST, type Team, type Lane, type Move, type Role as EtRole } from './energyTower.ts';
+export { HOW_TO, type HowStep } from './howto.ts';
