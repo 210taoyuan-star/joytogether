@@ -123,6 +123,16 @@ export const SCENES: Scene[] = [
     faq: [...COMMON_FAQ_ZH, { q: '車上訊號不好可以玩嗎？', a: '需要網路。斷線後重新打開連結就能回到同一個房間。' }],
   },
   {
+    slug: 'preschool-kids-games', lang: 'zh',
+    title: '幼兒親子遊戲｜不識字也能玩的看圖遊戲 - JoyTogether',
+    description: '給 3–6 歲還不識字的小朋友：小小看圖王用大圖和語音朗讀，認識動物、顏色、形狀、數數和生活好習慣。爸媽、阿公阿嬤一支手機陪孩子玩。',
+    h1: '幼兒親子遊戲：看圖、聽聲音，不識字也能玩',
+    intro: '小小孩還不會認字也沒關係。打開「朗讀」，題目和選項都會念出來；每個答案都是大大的圖片，聽到「第幾個」就點那一個。答對拿星星，答錯不扣分。',
+    games: ['kidsPics', 'animalQuiz', 'emojiQuiz', 'wheel', 'commonGround'],
+    tips: ['先按上方的「🔈 朗讀」打開語音，再開始遊戲。', '主持人可以選題目類型：動物、顏色形狀、數一數、找不一樣、生活好習慣。', '不識字的長輩也能用同樣的方式一起玩。', '答錯時一起大聲說一次答案，比得分更重要。'],
+    faq: [...COMMON_FAQ_ZH, { q: '幾歲可以玩？', a: '「小小看圖王」適合約 3–6 歲；需要大人在旁邊陪著操作手機。' }],
+  },
+  {
     slug: 'party-games-no-download', lang: 'en',
     title: 'Party Games With No Download – Scan a QR Code and Play | JoyTogether',
     description: 'Browser party games for groups: no app needed. The host opens a room, everyone scans a QR code. Icebreakers, team strategy, trivia and couple games in English and Chinese.',

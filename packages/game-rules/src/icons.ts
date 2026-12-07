@@ -16,6 +16,7 @@ export const GAME_ICONS: Record<GameId, string> = {
   estimate: '📏',
   caption: '💬',
   jokes: '😂',
+  kidsPics: '🧸',
   listen: '👂',
   story: '📖',
   knowMe: '🔍',

@@ -649,3 +649,12 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
   content: counter(jtch); display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; margin-right: 10px;
   border-radius: 50%; background: #2b2233; color: #fff; font-weight: 800; font-size: 1.05em; vertical-align: middle; flex: none;
 }
+
+/* 小小看圖王：大圖選項 */
+.gv-kidsPics .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.gv-kidsPics .choice { font-size: 24px; min-height: 120px; display: block; padding: 14px 8px; text-align: center; line-height: 1.3; white-space: pre-line; border-left-width: 0; border-bottom: 8px solid var(--line); }
+.gv-kidsPics .choice::first-line { font-size: 60px; line-height: 1.25; }
+.gv-kidsPics .pnote { font-size: 20px; text-align: center; }
+.gv-kidsPics .question + .blocks .pnote { font-size: 56px; letter-spacing: 6px; }
+.gv-kidsPics .answerbox b, .gv-kidsPics .answerbox strong { font-size: 40px; }
+.voice-on .gv-kidsPics .choice::before { width: 34px; height: 34px; font-size: 18px; line-height: 34px; margin: 0 8px 0 0; vertical-align: 12px; }

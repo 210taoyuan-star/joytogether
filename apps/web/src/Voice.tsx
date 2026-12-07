@@ -54,7 +54,9 @@ export function speak(text: string, lang: Lang) {
   synth.speak(u);
 }
 
-const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+/** 念的時候去掉表情符號（念出來會變成英文名稱或怪聲），只留文字。 */
+const clean = (s: string | null | undefined) =>
+  (s ?? '').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}\u{200D}\u{20E3}]/gu, '').replace(/\s+/g, ' ').trim();
 
 /** 從畫面上的遊戲區塊整理出要念的內容：題目、選項（加編號）、公布的答案與說明。 */
 export function readableText(root: Element, lang: Lang): string {
@@ -77,9 +79,9 @@ export function readableText(root: Element, lang: Lang): string {
 }
 
 /** 開啟朗讀時，畫面內容一變就自動念；另外有一顆「再念一次」。 */
-export function VoiceReader({ watch }: { watch: unknown }) {
+export function VoiceReader({ watch, suggest = false }: { watch: unknown; suggest?: boolean }) {
   const { t, lang } = useT();
-  const [on] = useVoiceOn();
+  const [on, setOn] = useVoiceOn();
   const last = useRef('');
   const ref = useRef<HTMLDivElement>(null);
 
@@ -108,7 +110,16 @@ export function VoiceReader({ watch }: { watch: unknown }) {
   }, [watch]);
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
-  if (!on || !voiceSupported()) return <div ref={ref} hidden />;
+  if (!voiceSupported()) return <div ref={ref} hidden />;
+  if (!on) {
+    return suggest ? (
+      <div ref={ref} className="voicebar">
+        <button className="btn primary" onClick={() => setOn(true)}>{t('voiceSuggest')}</button>
+      </div>
+    ) : (
+      <div ref={ref} hidden />
+    );
+  }
   return (
     <div ref={ref} className="voicebar">
       <button className="btn ghost small" onClick={() => speak(current(), lang)}>🔊 {t('voiceAgain')}</button>

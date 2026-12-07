@@ -31,3 +31,12 @@ export const PRAISE_PACK_NAMES: Record<PraisePack, Text> = {
 
 export type TriviaPack = 'festival' | 'bible';
 export const TRIVIA_PACK_NAMES: Record<TriviaPack, Text> = { festival: tt('節慶由來', 'Festivals'), bible: tt('聖經入門', 'Bible basics') };
+
+export type KidsCat = 'animals' | 'colors' | 'count' | 'odd' | 'life';
+export const KIDS_CAT_NAMES: Record<KidsCat, Text> = {
+  animals: tt('🐶 動物', '🐶 Animals'),
+  colors: tt('🎨 顏色形狀', '🎨 Colors & shapes'),
+  count: tt('🔢 數一數', '🔢 Counting'),
+  odd: tt('🔍 找不一樣', '🔍 Odd one out'),
+  life: tt('🪥 生活好習慣', '🪥 Good habits'),
+};

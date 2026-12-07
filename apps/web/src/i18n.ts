@@ -62,6 +62,8 @@ const S = {
   optAllGroups: { zh: '全部目的', en: 'Any purpose' },
   anyLength: { zh: '不限長度', en: 'Any length' },
   fitsNow: { zh: (n: number) => `適合現在 ${n} 人`, en: (n: number) => `Fits ${n} now` },
+  optKidsCat: { zh: '題目類型', en: 'Question type' },
+  voiceSuggest: { zh: '🔊 打開朗讀，幫小朋友念題目', en: '🔊 Turn on read-aloud for little ones' },
   voiceToggle: { zh: '朗讀', en: 'Read aloud' },
   voiceAgain: { zh: '再念一次', en: 'Read again' },
   voiceOnSay: { zh: '已經打開朗讀，題目和選項會念給你聽。', en: 'Read aloud is on. Questions and choices will be read to you.' },
