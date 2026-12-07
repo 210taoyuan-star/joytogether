@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, MODE_NAMES, MODE_ICONS, type PlayMode, type Text, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
+import { VoiceReader, VoiceToggle } from './Voice.tsx';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
 import { GuessNumber } from './games/GuessNumber.tsx';
@@ -151,7 +152,10 @@ function Home({ conn, onLang }: { conn: Conn; onLang: () => void }) {
     <main className="home">
       <header className="topbar">
         <Logo />
-        <button className="link" onClick={onLang}>{t('langSwitch')}</button>
+        <span className="topactions">
+          <VoiceToggle />
+          <button className="link" onClick={onLang}>{t('langSwitch')}</button>
+        </span>
       </header>
       <section className="hero">
         <h1>{t('appName')}</h1>
@@ -317,6 +321,7 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
           <button className="link" onClick={() => setDrawOpen(true)}>🎁 {t('drawOpen')}</button>
           {isHost && <button className="link" onClick={() => setProject(true)}>📺 {t('projectorShort')}</button>}
           <button className="link" onClick={() => setAlbum(true)}>📷 {t('albumOpen')}</button>
+          <VoiceToggle />
           <button className="link" onClick={onLang}>{t('langSwitch')}</button>
           <button className="link" onClick={() => setConfirm('leave')}>{t('leave')}</button>
         </div>
@@ -332,6 +337,7 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
             <span className="gicon bob" aria-hidden="true">{GAME_ICONS[room.gameId]}</span>
             <b>{tx(GAME_META[room.gameId].name)}</b>
           </div>
+          <VoiceReader watch={`${room.gameId}-${room.session}`} />
           {room.phase === 'RESULTS' && <Confetti key={room.session} icon={GAME_ICONS[room.gameId]} />}
           <View view={room.game} room={room} isHost={isHost} act={conn.act} nameOf={nameOf} />
           {room.phase === 'RESULTS' && (

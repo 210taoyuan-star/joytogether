@@ -640,3 +640,12 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 .jokebox p { margin: 0 0 4px; }
 .jokebox .jokea { font-weight: 700; color: #b45309; }
 @media (prefers-reduced-motion: no-preference) { .jokebox .jokea { animation: jt-pop .4s ease-out both; } }
+
+/* 語音朗讀：選項加上大號碼，聽到「第幾個」就知道點哪裡 */
+.voicebar { display: flex; justify-content: center; margin: 4px 0 8px; }
+.voice-on .choices, .voice-on .entries { counter-reset: jtch; }
+.voice-on .choices .choice, .voice-on .entries .entry { counter-increment: jtch; }
+.voice-on .choices .choice::before, .voice-on .entries .entry::before {
+  content: counter(jtch); display: inline-grid; place-items: center; width: 1.8em; height: 1.8em; margin-right: 10px;
+  border-radius: 50%; background: #2b2233; color: #fff; font-weight: 800; font-size: 1.05em; vertical-align: middle; flex: none;
+}
