@@ -37,3 +37,32 @@ test('小小看圖王：AI 玩家可以一起玩', () => {
   s = (kidsPics.act(s, 'bot', act, ctx(), false) as any).state;
   assert.ok(s.inputs[0].bot !== undefined);
 });
+
+test('聽指令模式：題目不顯示文字、選項只剩圖片，指令只放在語音區塊', () => {
+  const s = kidsPics.init([P('a')], ctx(4), { category: 'animals', mode: 'listen', rounds: 3 });
+  const v = kidsPics.view(s, 'a') as StagedView;
+  assert.equal(v.prompt, null);
+  assert.ok(v.context.some((b) => b.t === 'speak'));
+  const opts = (v.input as any).options as unknown[];
+  assert.ok(opts.every((o) => typeof o === 'string' && !o.includes('\n')));
+});
+
+test('說說看模式：每題後面多一段跟著說，按「說出來了」再拿一顆星星', () => {
+  let s = kidsPics.init([P('a')], ctx(4), { category: 'animals', mode: 'say', rounds: 3 });
+  assert.deepEqual(s.steps.map((x) => x.kind), ['q', 'say', 'q', 'say', 'q', 'say']);
+  const a = s.data.qs[0].answer;
+  s = (kidsPics.act(s, 'a', { type: 'submit', value: a }, ctx(), false) as any).state;
+  s = (kidsPics.act(s, 'a', { type: 'next' }, ctx(), true) as any).state;
+  assert.equal(s.steps[s.step].kind, 'say');
+  assert.deepEqual(kidsPics.act(s, 'a', { type: 'submit', value: 2 }, ctx(), false), { ok: false, error: 'bad_choice' });
+  s = (kidsPics.act(s, 'a', { type: 'submit', value: 0 }, ctx(), false) as any).state;
+  assert.equal(kidsPics.scores!(s)!.a, 2);
+  assert.equal(s.steps[s.step].kind, 'q');
+});
+
+test('純圖片的題目（找不一樣）不會出現跟著說', () => {
+  const s = kidsPics.init([P('a')], ctx(4), { category: 'odd', mode: 'say', rounds: 15 });
+  const sayCount = s.steps.filter((x) => x.kind === 'say').length;
+  const withWords = s.data.qs.filter((q) => typeof q.options[q.answer] !== 'string').length;
+  assert.equal(sayCount, withWords);
+});

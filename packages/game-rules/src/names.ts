@@ -32,11 +32,18 @@ export const PRAISE_PACK_NAMES: Record<PraisePack, Text> = {
 export type TriviaPack = 'festival' | 'bible';
 export const TRIVIA_PACK_NAMES: Record<TriviaPack, Text> = { festival: tt('節慶由來', 'Festivals'), bible: tt('聖經入門', 'Bible basics') };
 
-export type KidsCat = 'animals' | 'colors' | 'count' | 'odd' | 'life';
+export type KidsCat = 'animals' | 'colors' | 'count' | 'odd' | 'life' | 'vehicles' | 'feelings' | 'body' | 'weather' | 'pattern' | 'pairs' | 'jobs';
 export const KIDS_CAT_NAMES: Record<KidsCat, Text> = {
   animals: tt('🐶 動物', '🐶 Animals'),
   colors: tt('🎨 顏色形狀', '🎨 Colors & shapes'),
   count: tt('🔢 數一數', '🔢 Counting'),
   odd: tt('🔍 找不一樣', '🔍 Odd one out'),
   life: tt('🪥 生活好習慣', '🪥 Good habits'),
+  vehicles: tt('🚗 交通工具', '🚗 Vehicles'),
+  feelings: tt('😊 心情', '😊 Feelings'),
+  body: tt('👀 身體', '👀 My body'),
+  weather: tt('🌦️ 天氣', '🌦️ Weather'),
+  pattern: tt('🔁 接下來是什麼', '🔁 What comes next'),
+  pairs: tt('🧩 配一配', '🧩 Matching'),
+  jobs: tt('🧑‍🚒 誰的工作', '🧑‍🚒 Jobs'),
 };

@@ -652,7 +652,9 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
     case 'kidsPics':
       return (
         <>
-          {chips(t('optKidsCat'), 'category', [['all', t('optAll')], ...(['animals', 'colors', 'count', 'odd', 'life'] as const).map((c): [string, string] => [c, tx(KIDS_CAT_NAMES[c])])], 'all')}
+          {chips(t('optKidsCat'), 'category', [['all', t('kmAllCats')], ...(Object.keys(KIDS_CAT_NAMES) as (keyof typeof KIDS_CAT_NAMES)[]).map((c): [string, string] => [c, tx(KIDS_CAT_NAMES[c])])], 'all')}
+          {chips(t('optKidsMode'), 'mode', [['normal', t('kmNormal')], ['listen', t('kmListen')], ['say', t('kmSay')], ['both', t('kmBoth')]], 'normal')}
+          {(room.gameOptions.mode ?? 'normal') !== 'normal' && <p className="hint">{t('kmNote')}</p>}
           {chips(t('optRounds'), 'rounds', [[5, '5'], [8, '8'], [12, '12']], 8)}
         </>
       );

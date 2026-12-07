@@ -8,7 +8,7 @@ const tt = (zh: string, en: string): Text => ({ zh, en });
 
 import type { KidsCat } from './names.ts';
 export { KIDS_CAT_NAMES, type KidsCat } from './names.ts';
-export const KIDS_CATS: KidsCat[] = ['animals', 'colors', 'count', 'odd', 'life'];
+export const KIDS_CATS: KidsCat[] = ['animals', 'colors', 'count', 'odd', 'life', 'vehicles', 'feelings', 'body', 'weather', 'pattern', 'pairs', 'jobs'];
 
 export interface KidsQ {
   cat: KidsCat;
@@ -115,6 +115,73 @@ export const KIDS_QUESTIONS: KidsQ[] = [
   k('life', '朋友幫了你，要說什麼？', 'A friend helped you. What do you say?', [['🙏', '謝謝', 'Thank you'], ['🙈', '不說話', 'Say nothing'], ['😝', '做鬼臉', 'Make a face']], 0),
   k('life', '玩具玩完要怎麼做？', 'What do you do after playing with toys?', [['🧺', '收好', 'Put them away'], ['🗑️', '丟掉', 'Throw them out'], ['🛏️', '放床上', 'Leave them on the bed']], 0),
   k('life', '哪一個是喝的？', 'Which one do you drink?', [['🥛', '牛奶', 'Milk'], ['🧱', '積木', 'Blocks'], ['👟', '鞋子', 'Shoe']], 0),
+  // 交通工具
+  k('vehicles', '哪一個在天上飛？', 'Which one flies in the sky?', [['✈️', '飛機', 'Airplane'], ['🚗', '汽車', 'Car'], ['🚢', '輪船', 'Ship'], ['🚲', '腳踏車', 'Bicycle']], 0),
+  k('vehicles', '哪一個在水上走？', 'Which one goes on water?', [['🚢', '輪船', 'Ship'], ['🚌', '公車', 'Bus'], ['🚂', '火車', 'Train'], ['🛵', '機車', 'Scooter']], 0),
+  k('vehicles', '哪一個走在鐵軌上？', 'Which one runs on tracks?', [['🚂', '火車', 'Train'], ['🚗', '汽車', 'Car'], ['✈️', '飛機', 'Airplane'], ['🚢', '輪船', 'Ship']], 0),
+  k('vehicles', '有人生病了，要坐哪一台車去醫院？', 'Someone is sick. Which car goes to the hospital?', [['🚑', '救護車', 'Ambulance'], ['🚜', '拖拉機', 'Tractor'], ['🏎️', '賽車', 'Race car']], 0),
+  k('vehicles', '失火了，哪一台車會來幫忙？', 'There’s a fire! Which truck comes to help?', [['🚒', '消防車', 'Fire truck'], ['🚌', '公車', 'Bus'], ['🚲', '腳踏車', 'Bicycle']], 0),
+  k('vehicles', '哪一台車在農田工作？', 'Which one works on the farm?', [['🚜', '拖拉機', 'Tractor'], ['🚑', '救護車', 'Ambulance'], ['🏎️', '賽車', 'Race car']], 0),
+  k('vehicles', '哪一個要用腳踩才會動？', 'Which one moves when you pedal?', [['🚲', '腳踏車', 'Bicycle'], ['🚗', '汽車', 'Car'], ['🚌', '公車', 'Bus'], ['✈️', '飛機', 'Airplane']], 0),
+  k('vehicles', '哪一個可以飛到月亮？', 'Which one can fly to the moon?', [['🚀', '火箭', 'Rocket'], ['🚲', '腳踏車', 'Bicycle'], ['🚂', '火車', 'Train'], ['🚜', '拖拉機', 'Tractor']], 0),
+  k('vehicles', '哪一個可以載很多人去上學？', 'Which one can take lots of kids to school?', [['🚌', '公車', 'Bus'], ['🚀', '火箭', 'Rocket'], ['🚁', '直升機', 'Helicopter']], 0),
+  // 心情
+  k('feelings', '哪一張是難過的臉？', 'Which face is sad?', [['😢', '難過', 'Sad'], ['😀', '開心', 'Happy'], ['😴', '想睡', 'Sleepy'], ['😮', '驚訝', 'Surprised']], 0),
+  k('feelings', '哪一張是生氣的臉？', 'Which face is angry?', [['😠', '生氣', 'Angry'], ['😀', '開心', 'Happy'], ['😢', '難過', 'Sad']], 0),
+  k('feelings', '哪一張是想睡覺的臉？', 'Which face is sleepy?', [['😴', '想睡', 'Sleepy'], ['😮', '驚訝', 'Surprised'], ['😠', '生氣', 'Angry']], 0),
+  k('feelings', '哪一張是嚇一跳的臉？', 'Which face is surprised?', [['😮', '驚訝', 'Surprised'], ['😴', '想睡', 'Sleepy'], ['😀', '開心', 'Happy']], 0),
+  k('feelings', '收到禮物，心情會怎麼樣？', 'You got a present! How do you feel?', [['😀', '開心', 'Happy'], ['😢', '難過', 'Sad'], ['😠', '生氣', 'Angry']], 0, '🎁'),
+  k('feelings', '心愛的玩具壞掉了，可能會覺得？', 'Your favorite toy broke. How might you feel?', [['😢', '難過', 'Sad'], ['😀', '開心', 'Happy'], ['😴', '想睡', 'Sleepy']], 0, '🧸'),
+  k('feelings', '朋友難過的時候，可以怎麼做？', 'A friend is sad. What can you do?', [['🤗', '抱抱他', 'Give a hug'], ['🙈', '不理他', 'Ignore them'], ['😝', '笑他', 'Laugh at them']], 0),
+  k('feelings', '生氣的時候，可以先做什麼？', 'When you feel angry, what can you do first?', [['🌬️', '深呼吸', 'Take deep breaths'], ['🗯️', '大吼大叫', 'Shout and scream'], ['🙅', '不跟人說話', 'Refuse to talk to anyone']], 0),
+  // 身體
+  k('body', '用什麼看東西？', 'What do you see with?', [['👀', '眼睛', 'Eyes'], ['👂', '耳朵', 'Ears'], ['👃', '鼻子', 'Nose'], ['👄', '嘴巴', 'Mouth']], 0),
+  k('body', '用什麼聽聲音？', 'What do you hear with?', [['👂', '耳朵', 'Ears'], ['👀', '眼睛', 'Eyes'], ['✋', '手', 'Hands'], ['👄', '嘴巴', 'Mouth']], 0),
+  k('body', '用什麼聞花香？', 'What do you smell flowers with?', [['👃', '鼻子', 'Nose'], ['👂', '耳朵', 'Ears'], ['🦶', '腳', 'Feet']], 0, '🌸'),
+  k('body', '用什麼吃東西？', 'What do you eat with?', [['👄', '嘴巴', 'Mouth'], ['👃', '鼻子', 'Nose'], ['👀', '眼睛', 'Eyes']], 0),
+  k('body', '用什麼拍拍手？', 'What do you clap with?', [['✋', '手', 'Hands'], ['🦶', '腳', 'Feet'], ['👂', '耳朵', 'Ears']], 0),
+  k('body', '用什麼走路？', 'What do you walk with?', [['🦶', '腳', 'Feet'], ['✋', '手', 'Hands'], ['👀', '眼睛', 'Eyes']], 0),
+  k('body', '刷牙要用什麼？', 'What do you brush your teeth with?', [['🪥', '牙刷', 'Toothbrush'], ['🥄', '湯匙', 'Spoon'], ['🖍️', '蠟筆', 'Crayon']], 0, '🦷'),
+  k('body', '洗澡要用什麼？', 'What do you use in the bath?', [['🧼', '肥皂', 'Soap'], ['🍫', '巧克力', 'Chocolate'], ['📚', '書', 'Books']], 0, '🛁'),
+  // 天氣
+  k('weather', '哪一個是下雨？', 'Which one is rain?', [['🌧️', '下雨', 'Rain'], ['☀️', '晴天', 'Sunny'], ['❄️', '下雪', 'Snow'], ['🌈', '彩虹', 'Rainbow']], 0),
+  k('weather', '哪一個是下雪？', 'Which one is snow?', [['❄️', '下雪', 'Snow'], ['☀️', '晴天', 'Sunny'], ['🌧️', '下雨', 'Rain']], 0),
+  k('weather', '太陽出來了，是什麼天氣？', 'The sun is out. What’s the weather?', [['☀️', '晴天', 'Sunny'], ['🌧️', '下雨', 'Rainy'], ['❄️', '下雪', 'Snowy']], 0),
+  k('weather', '雨停了，天上可能出現什麼？', 'The rain stopped. What might you see in the sky?', [['🌈', '彩虹', 'Rainbow'], ['⛄', '雪人', 'Snowman'], ['🎄', '聖誕樹', 'Christmas tree']], 0),
+  k('weather', '夏天好熱，吃什麼最涼？', 'It’s a hot summer day. What’s the coolest treat?', [['🍦', '冰淇淋', 'Ice cream'], ['🍲', '熱湯', 'Hot soup'], ['🍠', '烤地瓜', 'Baked sweet potato']], 0),
+  k('weather', '下雪的時候可以做什麼？', 'What can you do in the snow?', [['⛄', '堆雪人', 'Build a snowman'], ['🏊', '游泳', 'Go swimming'], ['🏖️', '去海邊', 'Go to the beach']], 0),
+  k('weather', '打雷的時候，要待在哪裡？', 'There’s thunder! Where should you stay?', [['🏠', '家裡', 'Inside'], ['🌳', '大樹下', 'Under a tree'], ['🏖️', '海邊', 'At the beach']], 0, '⚡'),
+  k('weather', '起風了，什麼會飛起來？', 'It’s windy. What flies up high?', [['🪁', '風箏', 'Kite'], ['🪨', '石頭', 'Rock'], ['🏠', '房子', 'House']], 0),
+  // 接下來是什麼
+  k('pattern', '下一個是什麼？', 'What comes next?', [e('🔵'), e('🔴'), e('🟢')], 0, '🔴🔵🔴🔵🔴❓'),
+  k('pattern', '下一個是什麼？', 'What comes next?', [e('🐱'), e('🐶'), e('🐰')], 0, '🐶🐱🐶🐱🐶❓'),
+  k('pattern', '下一個是什麼？', 'What comes next?', [e('🌙'), e('⭐'), e('☀️')], 0, '⭐⭐🌙⭐⭐🌙⭐⭐❓'),
+  k('pattern', '下一個是什麼？', 'What comes next?', [e('🍎'), e('🍌'), e('🍇')], 0, '🍎🍌🍎🍌❓'),
+  k('pattern', '下一個是什麼？', 'What comes next?', [e('🟡'), e('🟢'), e('🔵')], 0, '🟡🟡🟢🟡🟡🟢🟡❓'),
+  k('pattern', '下一個是什麼？', 'What comes next?', [e('☀️'), e('🌙'), e('⭐')], 0, '☀️🌙☀️🌙❓'),
+  k('pattern', '下一個是什麼？', 'What comes next?', [e('🟦'), e('🟥'), e('🟨')], 0, '🟥🟥🟦🟥🟥🟦🟥🟥❓'),
+  k('pattern', '下一個數字是什麼？', 'Which number comes next?', [n(4), n(5), n(2)], 0, '1️⃣2️⃣3️⃣❓'),
+  // 配一配
+  k('pairs', '蜜蜂會做什麼？', 'What do bees make?', [['🍯', '蜂蜜', 'Honey'], ['🥛', '牛奶', 'Milk'], ['🥚', '蛋', 'Eggs']], 0, '🐝'),
+  k('pairs', '母雞會生什麼？', 'What does a hen lay?', [['🥚', '蛋', 'Eggs'], ['🍯', '蜂蜜', 'Honey'], ['🧀', '起司', 'Cheese']], 0, '🐔'),
+  k('pairs', '乳牛給我們什麼？', 'What do cows give us?', [['🥛', '牛奶', 'Milk'], ['🍯', '蜂蜜', 'Honey'], ['🥚', '蛋', 'Eggs']], 0, '🐮'),
+  k('pairs', '小兔子愛吃什麼？', 'What do rabbits love to eat?', [['🥕', '紅蘿蔔', 'Carrots'], ['🦴', '骨頭', 'Bones'], ['🐟', '魚', 'Fish']], 0, '🐰'),
+  k('pairs', '小狗愛啃什麼？', 'What do dogs love to chew?', [['🦴', '骨頭', 'Bones'], ['🥕', '紅蘿蔔', 'Carrots'], ['🍯', '蜂蜜', 'Honey']], 0, '🐶'),
+  k('pairs', '襪子要跟什麼一起穿？', 'What do you wear with socks?', [['👟', '鞋子', 'Shoes'], ['🎩', '帽子', 'Hat'], ['🧤', '手套', 'Gloves']], 0, '🧦'),
+  k('pairs', '鉛筆要寫在哪裡？', 'Where do you write with a pencil?', [['📒', '筆記本', 'Notebook'], ['🍳', '平底鍋', 'Frying pan'], ['🧦', '襪子', 'Sock']], 0, '✏️'),
+  k('pairs', '小雞長大會變成什麼？', 'What does a chick grow up to be?', [['🐔', '雞', 'Chicken'], ['🐶', '小狗', 'Dog'], ['🐟', '魚', 'Fish']], 0, '🐣'),
+  k('pairs', '鑰匙是用來開什麼的？', 'What does a key open?', [['🔒', '鎖', 'Lock'], ['🍎', '蘋果', 'Apple'], ['☂️', '雨傘', 'Umbrella']], 0, '🔑'),
+  k('pairs', '毛毛蟲長大會變成什麼？', 'What does a caterpillar become?', [['🦋', '蝴蝶', 'Butterfly'], ['🐦', '小鳥', 'Bird'], ['🐸', '青蛙', 'Frog']], 0, '🐛'),
+  // 誰的工作
+  k('jobs', '誰會幫忙滅火？', 'Who puts out fires?', [['🧑‍🚒', '消防員', 'Firefighter'], ['🧑‍🍳', '廚師', 'Chef'], ['🧑‍🏫', '老師', 'Teacher']], 0),
+  k('jobs', '誰會煮好吃的菜？', 'Who cooks yummy food?', [['🧑‍🍳', '廚師', 'Chef'], ['🧑‍🚒', '消防員', 'Firefighter'], ['🧑‍✈️', '機長', 'Pilot']], 0),
+  k('jobs', '誰在學校教小朋友？', 'Who teaches kids at school?', [['🧑‍🏫', '老師', 'Teacher'], ['🧑‍🌾', '農夫', 'Farmer'], ['🧑‍🔧', '修車師傅', 'Mechanic']], 0),
+  k('jobs', '誰會種菜、種稻米？', 'Who grows vegetables and rice?', [['🧑‍🌾', '農夫', 'Farmer'], ['🧑‍🎤', '歌手', 'Singer'], ['🧑‍✈️', '機長', 'Pilot']], 0),
+  k('jobs', '誰會開飛機？', 'Who flies the airplane?', [['🧑‍✈️', '機長', 'Pilot'], ['🧑‍🍳', '廚師', 'Chef'], ['🧑‍🏫', '老師', 'Teacher']], 0),
+  k('jobs', '牙齒痛，要找誰幫忙？', 'Your tooth hurts. Who helps?', [['🧑‍⚕️', '牙醫', 'Dentist'], ['🧑‍🌾', '農夫', 'Farmer'], ['🧑‍🎨', '畫家', 'Painter']], 0, '🦷'),
+  k('jobs', '誰會畫很美的圖？', 'Who paints beautiful pictures?', [['🧑‍🎨', '畫家', 'Painter'], ['🧑‍🚒', '消防員', 'Firefighter'], ['🧑‍🔧', '修車師傅', 'Mechanic']], 0),
+  k('jobs', '誰會在台上唱歌？', 'Who sings on stage?', [['🧑‍🎤', '歌手', 'Singer'], ['🧑‍🌾', '農夫', 'Farmer'], ['🧑‍⚕️', '醫生', 'Doctor']], 0),
+  k('jobs', '車子壞了，要找誰？', 'The car broke down. Who can fix it?', [['🧑‍🔧', '修車師傅', 'Mechanic'], ['🧑‍🎨', '畫家', 'Painter'], ['🧑‍🍳', '廚師', 'Chef']], 0, '🚗'),
 ];
 
 
@@ -124,19 +191,45 @@ const PRAISE: Text[] = [
   tt('大家都好認真，繼續加油 💪', 'Everyone is trying so hard. Keep going 💪'),
 ];
 
+export type KidsMode = 'normal' | 'listen' | 'say' | 'both';
+const MODES: KidsMode[] = ['normal', 'listen', 'say', 'both'];
+
 interface KidsData {
   qs: KidsQ[];
+  mode: KidsMode;
 }
+
+const listenOn = (m: KidsMode) => m === 'listen' || m === 'both';
+const sayOn = (m: KidsMode) => m === 'say' || m === 'both';
+
+/** 選項的圖（第一行）。 */
+const picOf = (l: Label): string => (typeof l === 'string' ? l : l.zh).split('\n')[0];
+/** 選項的名稱（第二行）；純圖片的選項沒有名稱。 */
+function wordOf(l: Label): Text | null {
+  if (typeof l === 'string') {
+    const w = l.split('\n')[1];
+    return w ? { zh: w, en: w } : null;
+  }
+  const zh = l.zh.split('\n')[1];
+  const en = l.en.split('\n')[1];
+  return zh && en ? { zh, en } : null;
+}
+
+const DISCLAIMER = tt(
+  '這是在家陪伴練習的小遊戲，不能取代早期療育、語言治療師或醫師的評估與建議。',
+  'This is a home practice game. It does not replace assessment or advice from early-intervention specialists, speech therapists or doctors.',
+);
 
 export const kidsPics = staged<KidsData>({
   id: 'kidsPics',
   name: tt('小小看圖王', 'Little Picture Quiz'),
-  desc: tt('給還不識字的小朋友：每個答案都是大圖，會自動念題目。認識動物、顏色、形狀、數數和生活好習慣。答對拿星星，答錯不扣分。', 'For kids who can’t read yet: every answer is a big picture and questions are read aloud. Animals, colors, shapes, counting and good habits. Right answers earn stars; no penalties.'),
+  desc: tt('給還不識字的小朋友：每個答案都是大圖，會自動念題目。12 種題目類型，還有「聽指令」和「說說看」練習模式。答對拿星星，答錯不扣分。', 'For kids who can’t read yet: big picture answers and questions read aloud. 12 question types, plus "listen" and "say it" practice modes. Right answers earn stars; no penalties.'),
   minPlayers: 1,
   maxPlayers: 30,
   bots: true,
   setup(_p, ctx, o) {
     const cat = typeof o.category === 'string' && (KIDS_CATS as string[]).includes(o.category) ? (o.category as KidsCat) : null;
+    const mode: KidsMode = typeof o.mode === 'string' && (MODES as string[]).includes(o.mode) ? (o.mode as KidsMode) : 'normal';
     const pool = cat ? KIDS_QUESTIONS.filter((q) => q.cat === cat) : KIDS_QUESTIONS;
     const v = o.rounds;
     const count = typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(Math.floor(v), 3), 15) : 8;
@@ -147,22 +240,56 @@ export const kidsPics = staged<KidsData>({
         const order = shuffle(q.options.map((_, i) => i), ctx.rng);
         return { ...q, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answer) };
       });
-    const steps: Step[] = qs.map((_, i) => ({ kind: 'q', reveal: true, i }));
-    return { steps, data: { qs } };
+    const steps: Step[] = qs.flatMap((q, i) => {
+      const out: Step[] = [{ kind: 'q', reveal: true, i }];
+      if (sayOn(mode) && wordOf(q.options[q.answer])) out.push({ kind: 'say', reveal: false, i });
+      return out;
+    });
+    return { steps, data: { qs, mode } };
   },
-  accept: (s, st, _p, v) => (isIndex(v, s.data.qs[st.i].options.length) ? v : undefined),
+  accept(s, st, _p, v) {
+    if (st.kind === 'say') return v === 0 || v === 1 ? v : undefined;
+    return isIndex(v, s.data.qs[st.i].options.length) ? v : undefined;
+  },
   onClose(s, st) {
     let scores = s.scores;
-    for (const [pid, g] of Object.entries(s.inputs[s.step])) if (g === s.data.qs[st.i].answer) scores = addScore(scores, pid, 1);
+    const want = st.kind === 'say' ? 0 : s.data.qs[st.i].answer;
+    for (const [pid, g] of Object.entries(s.inputs[s.step])) if (g === want) scores = addScore(scores, pid, 1);
     return { ...s, scores };
   },
   viewInput(s, st, pid) {
     const q = s.data.qs[st.i];
+    const mine = pid ? s.inputs[s.step][pid] ?? null : null;
+    const word = wordOf(q.options[q.answer]);
+    if (st.kind === 'say') {
+      return {
+        title: tt('跟著說一次 🗣️', 'Say it out loud 🗣️'),
+        prompt: word,
+        context: [
+          { t: 'note', text: picOf(q.options[q.answer]) },
+          { t: 'speak', text: word ? tt(`跟我說：${word.zh}`, `Say: ${word.en}`) : q.q },
+          { t: 'note', text: tt('大人聽到孩子說出來（說得不完全也沒關係），就按「說出來了」。', 'When the child says it (close is fine), the grown-up taps "Said it".') },
+        ],
+        wait: tt('等大家說完…', 'Waiting for everyone…'),
+        input: { kind: 'choice', options: [tt('👍\n說出來了', '👍\nSaid it'), tt('🙂\n下次再試', '🙂\nNext time')], mine },
+      };
+    }
+    if (listenOn(s.data.mode)) {
+      // 聽指令：題目不顯示文字，只用語音念；選項只留圖片，要聽懂才點得對。
+      const say: Label = word ? tt(`請點「${word.zh}」`, `Tap the ${word.en.toLowerCase()}`) : q.q;
+      return {
+        title: tt('👂 仔細聽，點出你聽到的', '👂 Listen, then tap what you hear'),
+        prompt: null,
+        context: [...(q.pic ? [{ t: 'note' as const, text: q.pic }] : []), { t: 'speak', text: say }],
+        wait: tt('等大家選好…', 'Waiting for everyone…'),
+        input: { kind: 'choice', options: q.options.map(picOf), mine },
+      };
+    }
     return {
       prompt: q.q,
       context: q.pic ? [{ t: 'note', text: q.pic }] : [],
       wait: tt('等大家選好…', 'Waiting for everyone…'),
-      input: { kind: 'choice', options: q.options, mine: pid ? s.inputs[s.step][pid] ?? null : null },
+      input: { kind: 'choice', options: q.options, mine },
     };
   },
   viewReveal(s, st, pid) {
@@ -170,6 +297,7 @@ export const kidsPics = staged<KidsData>({
     const got = s.inputs[s.step];
     const right = pid !== null && got[pid] === q.answer;
     return [
+      ...(listenOn(s.data.mode) ? [{ t: 'note' as const, text: q.q }] : []),
       { t: 'answer', label: tt('答案是', 'The answer is'), value: q.options[q.answer] },
       ...(pid !== null && got[pid] !== undefined ? [{ t: 'note' as const, text: right ? tt('你答對了！拿到一顆星星 ⭐', 'You got it! Here’s a star ⭐') : tt('沒關係，下一題再試試看 😊', 'That’s okay. Try the next one 😊') }] : []),
       { t: 'note', text: PRAISE[st.i % PRAISE.length] },
@@ -177,10 +305,12 @@ export const kidsPics = staged<KidsData>({
   },
   viewSummary: (s, pid) => [
     scoreBlock(s, pid),
-    { t: 'note', text: tt('每答對一題拿一顆星星 ⭐ 每個人都很棒！', 'One star ⭐ for every right answer. Everyone did great!') },
+    { t: 'note', text: sayOn(s.data.mode) ? tt('答對一題、說出來一次，都拿一顆星星 ⭐ 每個人都很棒！', 'A star ⭐ for every right answer and every word said out loud. Everyone did great!') : tt('每答對一題拿一顆星星 ⭐ 每個人都很棒！', 'One star ⭐ for every right answer. Everyone did great!') },
+    ...(s.data.mode !== 'normal' ? [{ t: 'note' as const, text: DISCLAIMER }] : []),
   ],
   progress: (s, st) => ({ i: (st.i as number) + 1, n: s.data.qs.length }),
   bot(s, st, _b, ctx) {
+    if (st.kind === 'say') return 0;
     const q = s.data.qs[st.i];
     return ctx.rng() < 0.6 ? q.answer : Math.floor(ctx.rng() * q.options.length);
   },

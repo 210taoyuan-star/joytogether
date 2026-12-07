@@ -280,6 +280,8 @@ function Blocks({ blocks, L, nameOf, isBot, you }: Ctx & { blocks: Block[] }) {
             );
           case 'note':
             return <p key={k} className="pnote">{L(b.text)}</p>;
+          case 'speak':
+            return <p key={k} className="speakonly">{L(b.text)}</p>;
           case 'chips':
             return (
               <div key={k} className="chipline">

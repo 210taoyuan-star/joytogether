@@ -66,13 +66,17 @@ export function readableText(root: Element, lang: Lang): string {
     if (c) parts.push(c);
   };
   root.querySelectorAll('.ptitle, .question').forEach((el) => add(el.textContent ?? ''));
+  const solo = root.querySelectorAll('.speakonly');
+  solo.forEach((el) => add(el.textContent ?? ''));
   root.querySelectorAll('.answerbox').forEach((el) => add(el.textContent ?? ''));
-  const choices = [...root.querySelectorAll('.choices .choice, .entries .entry')];
+  // 聽指令或跟著說的時候，不念選項（要孩子自己聽懂、自己說）。
+  const choices = solo.length ? [] : [...root.querySelectorAll('.choices .choice, .entries .entry')];
   choices.forEach((el, i) => {
     const label = lang === 'zh' ? `第${NUM_ZH[i] ?? i + 1}個，` : `Number ${i + 1}: `;
     add(label + clean(el.textContent));
   });
-  root.querySelectorAll('.pnote, .waitbox').forEach((el) => add(el.textContent ?? ''));
+  // 公布答案時（有 .answerbox）照常念鼓勵的話。
+  if (!solo.length || root.querySelector('.answerbox')) root.querySelectorAll('.pnote, .waitbox').forEach((el) => add(el.textContent ?? ''));
   if (parts.length === 0) root.querySelectorAll('h2, .notice').forEach((el) => add(el.textContent ?? ''));
   const sep = lang === 'zh' ? '。' : '. ';
   return parts.map((p, i) => (i < parts.length - 1 && !/[。？！?!.：:，,]$/.test(p) ? p + sep : p + ' ')).join('').trim();

@@ -22,6 +22,8 @@ export type Input =
 export type Block =
   | { t: 'answer'; label: Label; value: Label }
   | { t: 'note'; text: Label }
+  /** 只用語音念、畫面上不顯示（聽指令練習）。 */
+  | { t: 'speak'; text: Label }
   | { t: 'bars'; rows: { label: Label; count: number; pids?: string[]; good?: boolean; mine?: boolean }[] }
   | { t: 'rows'; rows: { pids?: string[]; label?: Label; text: Label; value?: Label; good?: boolean; mine?: boolean }[] }
   | { t: 'story'; lines: { pid: string; text: string }[] }
