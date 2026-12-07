@@ -232,7 +232,7 @@ export const kidsPics = staged<KidsData>({
     const mode: KidsMode = typeof o.mode === 'string' && (MODES as string[]).includes(o.mode) ? (o.mode as KidsMode) : 'normal';
     const pool = cat ? KIDS_QUESTIONS.filter((q) => q.cat === cat) : KIDS_QUESTIONS;
     const v = o.rounds;
-    const count = typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(Math.floor(v), 3), 15) : 8;
+    const count = typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(Math.floor(v), 3), 15) : 10;
     // 選項順序每場打亂，答案位置不會固定。
     const qs = shuffle(pool, ctx.rng)
       .slice(0, count)

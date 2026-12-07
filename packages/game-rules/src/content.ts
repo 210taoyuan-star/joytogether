@@ -50,6 +50,11 @@ export const COMMON_GROUND_QUESTIONS: PollQuestion[] = [
   { id: 'cg13', q: t('聚會中你通常是？', 'At a party you are usually…'), options: [t('炒熱氣氛的人', 'The energizer'), t('認真聽的人', 'The listener'), t('負責拍照的人', 'The photographer'), t('負責吃的人', 'The one eating')] },
   { id: 'cg14', q: t('最喜歡的季節？', 'Favorite season?'), options: [t('春', 'Spring'), t('夏', 'Summer'), t('秋', 'Autumn'), t('冬', 'Winter')] },
   { id: 'cg15', q: t('早餐派？', 'Breakfast style?'), options: [t('中式：蛋餅、飯糰', 'Taiwanese: egg crepe, rice ball'), t('西式：吐司、漢堡', 'Western: toast, burger'), t('不吃早餐', 'I skip breakfast')] },
+  { id: 'cg16', q: t('最想擁有的超能力？', 'Superpower you would pick?'), options: [t('瞬間移動', 'Teleporting'), t('隱形', 'Invisibility'), t('讀心術', 'Mind reading'), t('時間暫停', 'Pausing time')] },
+  { id: 'cg17', q: t('心情不好時你會？', 'When you feel down, you…'), options: [t('吃點好吃的', 'Eat something good'), t('找人聊聊', 'Talk to someone'), t('去運動', 'Exercise'), t('睡一覺', 'Sleep it off')] },
+  { id: 'cg18', q: t('最常聽的音樂？', 'Music you play most?'), options: [t('流行', 'Pop'), t('搖滾', 'Rock'), t('古典', 'Classical'), t('詩歌', 'Worship'), t('什麼都聽', 'A bit of everything')] },
+  { id: 'cg19', q: t('手機桌布是？', 'Your phone wallpaper is…'), options: [t('家人朋友', 'Family or friends'), t('寵物', 'A pet'), t('風景', 'Scenery'), t('原本預設的', 'The default')] },
+  { id: 'cg20', q: t('最想去的地方？', 'Where would you most like to go?'), options: [t('日本', 'Japan'), t('歐洲', 'Europe'), t('海島', 'An island'), t('台灣環島', 'Round Taiwan')] },
 ];
 
 /* ---------- AI 入門小學堂（教學遊戲 61–64 的入門版） ---------- */

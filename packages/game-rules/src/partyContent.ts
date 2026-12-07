@@ -19,6 +19,12 @@ export const MAJORITY_QUESTIONS: { q: Text; options: [Text, Text] }[] = [
   { q: t('聚餐選？', 'Group dinner?'), options: [t('吃到飽', 'All-you-can-eat'), t('單點', 'À la carte')] },
   { q: t('下雨天出門？', 'Rainy day?'), options: [t('撐傘', 'Umbrella'), t('穿雨衣', 'Raincoat')] },
   { q: t('聽音樂？', 'Music?'), options: [t('戴耳機', 'Headphones'), t('放出來', 'Speakers')] },
+  { q: t('吃飯時？', 'At meals?'), options: [t('喜歡的先吃', 'Favourite first'), t('喜歡的留到最後', 'Save the best for last')] },
+  { q: t('洗澡時間？', 'Shower time?'), options: [t('早上', 'Morning'), t('晚上', 'Evening')] },
+  { q: t('買東西？', 'Shopping?'), options: [t('先比價', 'Compare prices first'), t('喜歡就買', 'Buy if I like it')] },
+  { q: t('出遊帶？', 'Travel bag?'), options: [t('行李箱', 'Suitcase'), t('後背包', 'Backpack')] },
+  { q: t('粽子選？', 'Zongzi style?'), options: [t('南部粽（水煮）', 'Southern (boiled)'), t('北部粽（蒸）', 'Northern (steamed)')] },
+  { q: t('回訊息？', 'Replying to messages?'), options: [t('看到馬上回', 'Right away'), t('有空再回', 'When I have time')] },
 ];
 
 /* ---------- 誰最可能：只用正向或好笑的情境 ---------- */
@@ -35,6 +41,14 @@ export const WHO_MOST_PROMPTS: Text[] = [
   t('最可能帶大家找到隱藏美食的人', 'Most likely to find a hidden food gem'),
   t('最可能收到最多長輩圖的人', 'Most likely to receive the most good-morning stickers'),
   t('最可能在需要時第一個伸出援手的人', 'Most likely to be first to help when needed'),
+  t('最可能講笑話講到自己先笑出來的人', 'Most likely to laugh before finishing their own joke'),
+  t('最可能出門後回去檢查門有沒有鎖的人', 'Most likely to go back and check the door is locked'),
+  t('最可能把旅行行程排得滿滿的人', 'Most likely to pack a trip schedule full'),
+  t('最可能大熱天還點熱飲的人', 'Most likely to order a hot drink on a scorching day'),
+  t('最可能跟路上的貓狗打招呼的人', 'Most likely to greet every cat and dog on the street'),
+  t('最可能把剩菜變成一道新菜的人', 'Most likely to turn leftovers into a new dish'),
+  t('最可能記得每個人飲料怎麼點的人', 'Most likely to remember everyone’s drink order'),
+  t('最可能一看到樂器就想試試看的人', 'Most likely to try any instrument they see'),
 ];
 
 /* ---------- 估估看：答案皆為公開常識 ---------- */
@@ -58,6 +72,13 @@ export const ESTIMATE_QUESTIONS: EstimateQuestion[] = [
   { q: t('富士山海拔幾公尺？', 'How high is Mount Fuji?'), answer: 3776, unit: t('公尺', 'm'), fact: t('比玉山矮了 176 公尺。', 'It is 176 m lower than Yushan.') },
   { q: t('一週有幾分鐘？', 'How many minutes in a week?'), answer: 10080, unit: t('分鐘', 'minutes'), fact: t('7 × 24 × 60 = 10,080。', '7 × 24 × 60 = 10,080.') },
   { q: t('西洋棋棋盤有幾格？', 'How many squares on a chessboard?'), answer: 64, unit: t('格', 'squares'), fact: t('8 × 8 = 64。', '8 × 8 = 64.') },
+  { q: t('一年大約有幾週？', 'About how many weeks in a year?'), answer: 52, unit: t('週', 'weeks'), fact: t('365 ÷ 7 ≈ 52.1。', '365 ÷ 7 ≈ 52.1.') },
+  { q: t('台灣本島南北長大約幾公里？', 'About how long is Taiwan’s main island, north to south?'), answer: 394, unit: t('公里', 'km'), fact: t('從富貴角到鵝鑾鼻大約 394 公里。', 'From Fuguijiao to Eluanbi is about 394 km.') },
+  { q: t('成年人含智齒大約有幾顆恆牙？', 'How many adult teeth, counting wisdom teeth?'), answer: 32, unit: t('顆', 'teeth'), fact: t('有些人智齒沒長出來，所以會少於 32 顆。', 'Some people never grow wisdom teeth, so they have fewer.') },
+  { q: t('一場足球比賽（不含延長賽）踢幾分鐘？', 'How long is a football (soccer) match, without extra time?'), answer: 90, unit: t('分鐘', 'minutes'), fact: t('上下半場各 45 分鐘。', 'Two halves of 45 minutes.') },
+  { q: t('全程馬拉松大約幾公里？', 'About how long is a full marathon?'), answer: 42, unit: t('公里', 'km'), fact: t('正確是 42.195 公里。', 'Exactly 42.195 km.') },
+  { q: t('光每秒大約跑幾公里？', 'About how far does light travel in one second?'), answer: 300000, unit: t('公里', 'km'), fact: t('精確約 299,792 公里，一秒可繞地球七圈半。', 'About 299,792 km: seven and a half times round the Earth.') },
+  { q: t('一年裡有 31 天的月份有幾個？', 'How many months have 31 days?'), answer: 7, unit: t('個', 'months'), fact: t('1、3、5、7、8、10、12 月。', 'Jan, Mar, May, Jul, Aug, Oct, Dec.') },
 ];
 
 /* ---------- 神標題：情境題 ---------- */
@@ -125,6 +146,14 @@ export const TRIVIA: Record<TriviaPack, TriviaQuestion[]> = {
     { q: t('美國的感恩節在什麼時候？', 'When is American Thanksgiving?'), options: [t('11 月第四個星期四', '4th Thursday of November'), t('10 月最後一天', 'Last day of October'), t('11 月 1 日', 'November 1'), t('12 月第一個星期一', '1st Monday of December')], answer: 0, explain: t('傳統上會吃火雞，和家人一起表達感謝。', 'Families traditionally share turkey and give thanks.') },
     { q: t('尾牙是農曆哪一天？', 'When is Weiya (year-end banquet)?'), options: [t('正月初一', '1st month, 1st day'), t('八月十五', '8th month, 15th day'), t('十二月十六', '12th month, 16th day'), t('十二月三十', '12th month, 30th day')], answer: 2, explain: t('老闆請員工吃飯，感謝一年的辛苦。', 'Employers treat staff to a feast to thank them for the year.') },
     { q: t('春節時大人給小孩的紅包又叫？', 'Red envelopes given to children at New Year are also called?'), options: [t('零用錢', 'Pocket money'), t('壓歲錢', 'Yasui money'), t('年終獎金', 'Year-end bonus'), t('喜餅', 'Wedding cakes')], answer: 1, explain: t('有保佑孩子平安長大的祝福。', 'It carries a blessing for children to grow up safe.') },
+    { q: t('端午節划龍舟，相傳是為了紀念誰？', 'The Dragon Boat Festival is said to remember whom?'), options: [t('屈原', 'Qu Yuan'), t('孔子', 'Confucius'), t('岳飛', 'Yue Fei'), t('李白', 'Li Bai')], answer: 0, explain: t('相傳戰國時代楚國詩人屈原投江，百姓划船去找他。', 'Legend says people rowed out to search for the poet Qu Yuan.') },
+    { q: t('中秋節最有名的傳說裡，誰飛上了月亮？', 'In the best-known Mid-Autumn legend, who flew to the moon?'), options: [t('嫦娥', 'Chang’e'), t('織女', 'The Weaver Girl'), t('媽祖', 'Mazu'), t('王母娘娘', 'The Queen Mother')], answer: 0, explain: t('「嫦娥奔月」是中秋最常講的故事。', '“Chang’e flies to the moon” is the classic Mid-Autumn tale.') },
+    { q: t('元宵節是農曆哪一天？', 'When is the Lantern Festival (lunar calendar)?'), options: [t('正月十五', '1st month, 15th day'), t('正月初一', '1st month, 1st day'), t('二月初二', '2nd month, 2nd day'), t('三月初三', '3rd month, 3rd day')], answer: 0, explain: t('新年後第一個月圓的晚上。', 'The first full moon of the new year.') },
+    { q: t('清明節大約在國曆什麼時候？', 'Roughly when is Qingming on the solar calendar?'), options: [t('4 月 4 日或 5 日前後', 'Around April 4 or 5'), t('1 月 1 日', 'January 1'), t('6 月中', 'Mid-June'), t('10 月底', 'Late October')], answer: 0, explain: t('清明是二十四節氣之一，所以國曆日期幾乎固定。', 'Qingming is a solar term, so its date barely moves.') },
+    { q: t('萬聖節小朋友挨家挨戶時常說？', 'What do children say door to door at Halloween?'), options: [t('不給糖就搗蛋', 'Trick or treat'), t('恭喜發財', 'Wishing you wealth'), t('聖誕快樂', 'Merry Christmas'), t('中秋快樂', 'Happy Mid-Autumn')], answer: 0, explain: t('英文是 “Trick or treat”。', 'In English: “Trick or treat!”') },
+    { q: t('復活節常見的象徵是？', 'A common Easter symbol?'), options: [t('彩蛋和兔子', 'Painted eggs and rabbits'), t('月餅', 'Mooncakes'), t('龍舟', 'Dragon boats'), t('紅包', 'Red envelopes')], answer: 0, explain: t('彩蛋象徵新生命，紀念耶穌復活。', 'Eggs stand for new life, remembering the resurrection.') },
+    { q: t('台灣的母親節是哪一天？', 'When is Mother’s Day in Taiwan?'), options: [t('5 月第二個星期日', 'Second Sunday of May'), t('3 月第一個星期日', 'First Sunday of March'), t('8 月 8 日', 'August 8'), t('12 月第一個星期日', 'First Sunday of December')], answer: 0, explain: t('8 月 8 日是台灣的父親節，因為「八八」念起來像「爸爸」。', 'August 8 is Father’s Day: “ba-ba” sounds like “dad”.') },
+    { q: t('過年把「福」字倒過來貼，是什麼意思？', 'Why hang the character 福 upside down at New Year?'), options: [t('福到了', 'Blessing has arrived'), t('貼錯了', 'It is a mistake'), t('怕被偷', 'So no one steals it'), t('祝你生日快樂', 'Happy birthday')], answer: 0, explain: t('「倒」和「到」同音，「福倒了」就是「福到了」。', '“Upside down” (dao) sounds like “arrived” (dao).') },
   ],
   bible: [
     { q: t('建造方舟躲過大洪水的是誰？', 'Who built the ark before the great flood?'), options: [t('摩西', 'Moses'), t('挪亞', 'Noah'), t('亞伯拉罕', 'Abraham'), t('約瑟', 'Joseph')], answer: 1, explain: t('故事在創世記第 6 到 9 章。', 'The story is in Genesis 6–9.') },
@@ -135,6 +164,18 @@ export const TRIVIA: Record<TriviaPack, TriviaQuestion[]> = {
     { q: t('耶穌用五個餅、兩條魚餵飽了大約多少男人？', 'With five loaves and two fish, Jesus fed about how many men?'), options: [t('五百', '500'), t('一千', '1,000'), t('五千', '5,000'), t('一萬', '10,000')], answer: 2, explain: t('四本福音書都有記載，例如馬太福音第 14 章。', 'All four Gospels record it, e.g. Matthew 14.') },
     { q: t('耶穌在迦拿的婚宴上行了什麼神蹟？', 'What miracle did Jesus perform at the wedding in Cana?'), options: [t('平靜風浪', 'Calmed a storm'), t('把水變成酒', 'Turned water into wine'), t('在水面上走', 'Walked on water'), t('醫好瞎眼的人', 'Healed a blind man')], answer: 1, explain: t('約翰福音第 2 章說這是耶穌行的第一個神蹟。', 'John 2 calls it Jesus’ first sign.') },
     { q: t('創世記說，神在第幾天歇了一切的工？', 'In Genesis, on which day did God rest?'), options: [t('第五天', 'Fifth'), t('第六天', 'Sixth'), t('第七天', 'Seventh'), t('第八天', 'Eighth')], answer: 2, explain: t('創世記第 2 章第 2 節。', 'Genesis 2:2.') },
+    { q: t('十誡刻在什麼上面？', 'What were the Ten Commandments written on?'), options: [t('兩塊石版', 'Two stone tablets'), t('羊皮卷', 'A scroll'), t('木板', 'Wooden boards'), t('銅板', 'Bronze plates')], answer: 0, explain: t('出埃及記 31:18。', 'Exodus 31:18.') },
+    { q: t('聖經的第一卷書是？', 'The first book of the Bible?'), options: [t('創世記', 'Genesis'), t('出埃及記', 'Exodus'), t('馬太福音', 'Matthew'), t('詩篇', 'Psalms')], answer: 0, explain: t('第一句是「起初，神創造天地」。', 'It opens: “In the beginning God created the heavens and the earth.”') },
+    { q: t('新約的第一卷書是？', 'The first book of the New Testament?'), options: [t('馬太福音', 'Matthew'), t('約翰福音', 'John'), t('使徒行傳', 'Acts'), t('羅馬書', 'Romans')], answer: 0, explain: t('新約從四卷福音書開始。', 'The New Testament begins with the four Gospels.') },
+    { q: t('耶穌揀選了幾位使徒？', 'How many apostles did Jesus choose?'), options: [t('12 位', '12'), t('7 位', '7'), t('10 位', '10'), t('40 位', '40')], answer: 0, explain: t('路加福音 6:13–16。', 'Luke 6:13–16.') },
+    { q: t('詩篇裡有很多詩是誰寫的？', 'Who wrote many of the Psalms?'), options: [t('大衛', 'David'), t('摩西', 'Moses'), t('保羅', 'Paul'), t('彼得', 'Peter')], answer: 0, explain: t('許多詩篇標明是「大衛的詩」。', 'Many psalms are titled “A psalm of David”.') },
+    { q: t('「好撒馬利亞人」的比喻在教什麼？', 'What does the Good Samaritan parable teach?'), options: [t('愛鄰舍、幫助有需要的人', 'Love your neighbour and help those in need'), t('要努力賺錢', 'Work hard for money'), t('不要出遠門', 'Never travel far'), t('只幫認識的人', 'Only help people you know')], answer: 0, explain: t('路加福音 10:25–37。', 'Luke 10:25–37.') },
+    { q: t('浪子回家時，父親做了什麼？', 'When the prodigal son came home, what did his father do?'), options: [t('跑去抱他、為他擺宴席', 'Ran to hug him and threw a feast'), t('罵他一頓', 'Scolded him'), t('叫他去當僕人', 'Made him a servant'), t('假裝沒看到', 'Ignored him')], answer: 0, explain: t('路加福音 15:11–32。', 'Luke 15:11–32.') },
+    { q: t('耶穌在哪一條河受洗？', 'In which river was Jesus baptized?'), options: [t('約旦河', 'The Jordan'), t('尼羅河', 'The Nile'), t('幼發拉底河', 'The Euphrates'), t('底格里斯河', 'The Tigris')], answer: 0, explain: t('馬太福音 3:13–17。', 'Matthew 3:13–17.') },
+    { q: t('「愛是恆久忍耐，又有恩慈」出自哪裡？', 'Where is “Love is patient, love is kind” from?'), options: [t('哥林多前書 13 章', '1 Corinthians 13'), t('創世記 1 章', 'Genesis 1'), t('詩篇 23 篇', 'Psalm 23'), t('約翰福音 3 章', 'John 3')], answer: 0, explain: t('常被稱為「愛的篇章」。', 'Often called “the love chapter”.') },
+    { q: t('「耶和華是我的牧者，我必不致缺乏」是詩篇第幾篇？', '“The Lord is my shepherd, I shall not want” is which psalm?'), options: [t('第 23 篇', 'Psalm 23'), t('第 1 篇', 'Psalm 1'), t('第 91 篇', 'Psalm 91'), t('第 119 篇', 'Psalm 119')], answer: 0, explain: t('詩篇 23:1。', 'Psalm 23:1.') },
+    { q: t('從方舟飛出去、叼回橄欖葉的是什麼鳥？', 'Which bird brought an olive leaf back to the ark?'), options: [t('鴿子', 'A dove'), t('烏鴉', 'A raven'), t('老鷹', 'An eagle'), t('麻雀', 'A sparrow')], answer: 0, explain: t('創世記 8:11。', 'Genesis 8:11.') },
+    { q: t('約翰福音記載，耶穌復活後先向誰顯現？', 'In John’s Gospel, whom did the risen Jesus appear to first?'), options: [t('抹大拉的馬利亞', 'Mary Magdalene'), t('彼得', 'Peter'), t('多馬', 'Thomas'), t('猶大', 'Judas')], answer: 0, explain: t('約翰福音 20:11–18。', 'John 20:11–18.') },
   ],
 };
 

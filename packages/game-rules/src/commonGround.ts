@@ -29,7 +29,7 @@ export const commonGround: GameDef<CommonGroundState, RoundAction> = {
   maxPlayers: 200,
 
   init(players, ctx, options) {
-    const n = typeof options?.rounds === 'number' ? Math.min(Math.max(Math.floor(options.rounds), 3), 10) : 5;
+    const n = typeof options?.rounds === 'number' ? Math.min(Math.max(Math.floor(options.rounds), 3), 15) : 5;
     const questions = shuffle(COMMON_GROUND_QUESTIONS, ctx.rng).slice(0, n);
     return { ...initRounds(players, n), questions };
   },

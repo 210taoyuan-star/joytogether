@@ -54,7 +54,7 @@ export const majority = staged<{ qs: typeof MAJORITY_QUESTIONS }>({
   maxPlayers: 200,
   bots: true,
   setup(_p, ctx, o) {
-    const qs = shuffle(MAJORITY_QUESTIONS, ctx.rng).slice(0, rounds(o, 6, 3, 10));
+    const qs = shuffle(MAJORITY_QUESTIONS, ctx.rng).slice(0, rounds(o, 5, 3, 15));
     return { steps: qSteps(qs.length), data: { qs } };
   },
   accept: (_s, _st, _p, v) => (isIndex(v, 2) ? v : undefined),
@@ -91,7 +91,7 @@ export const whoMost = staged<{ prompts: Text[] }>({
   maxPlayers: 200,
   bots: false,
   setup(_p, ctx, o) {
-    const prompts = shuffle(WHO_MOST_PROMPTS, ctx.rng).slice(0, rounds(o, 5, 3, 10));
+    const prompts = shuffle(WHO_MOST_PROMPTS, ctx.rng).slice(0, rounds(o, 5, 3, 15));
     return { steps: qSteps(prompts.length), data: { prompts } };
   },
   accept: (s, _st, pid, v) => (typeof v === 'string' && v !== pid && has(s, v) ? v : undefined),
@@ -200,7 +200,7 @@ export const estimate = staged<{ qs: typeof ESTIMATE_QUESTIONS }>({
   maxPlayers: 200,
   bots: true,
   setup(_p, ctx, o) {
-    const qs = shuffle(ESTIMATE_QUESTIONS, ctx.rng).slice(0, rounds(o, 6, 3, 10));
+    const qs = shuffle(ESTIMATE_QUESTIONS, ctx.rng).slice(0, rounds(o, 5, 3, 15));
     return { steps: qSteps(qs.length), data: { qs } };
   },
   accept: (_s, _st, _p, v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 1e12 ? v : undefined),
@@ -512,7 +512,7 @@ export const pairs = staged<{ qs: typeof COMMON_GROUND_QUESTIONS; groups: string
       if (groups.length) groups[groups.length - 1].push(order[order.length - 1]);
       else groups.push([order[0]]);
     }
-    const qs = shuffle(COMMON_GROUND_QUESTIONS, ctx.rng).slice(0, rounds(o, 5, 3, 10));
+    const qs = shuffle(COMMON_GROUND_QUESTIONS, ctx.rng).slice(0, rounds(o, 5, 3, 15));
     return { steps: qSteps(qs.length), data: { qs, groups } };
   },
   accept: (s, st, _p, v) => (isIndex(v, s.data.qs[st.i].options.length) ? v : undefined),
@@ -571,7 +571,7 @@ export const festQuiz = staged<{ qs: (typeof TRIVIA)['festival'] }>({
   bots: true,
   setup(_p, ctx, o) {
     const pack: TriviaPack = o.pack === 'bible' ? 'bible' : 'festival';
-    const qs = shuffle(TRIVIA[pack], ctx.rng).slice(0, rounds(o, 8, 3, TRIVIA[pack].length));
+    const qs = shuffle(TRIVIA[pack], ctx.rng).slice(0, rounds(o, 10, 3, TRIVIA[pack].length));
     return { steps: qSteps(qs.length), data: { qs } };
   },
   accept: (_s, _st, _p, v) => (isIndex(v, 4) ? v : undefined),

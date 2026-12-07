@@ -138,7 +138,7 @@ export const speakPics = staged<SpeakData>({
   setup(_p, ctx, o) {
     const cat = typeof o.category === 'string' && (SPEAK_CATS as string[]).includes(o.category) ? (o.category as SpeakCat) : null;
     const v = o.rounds;
-    const count = typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(Math.floor(v), 3), 20) : 8;
+    const count = typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(Math.floor(v), 3), 20) : 10;
     const listenItems = (n: number): Item[] =>
       Array.from({ length: n }, () => {
         const four = shuffle(SPEAK_WORDS, ctx.rng).slice(0, 4);

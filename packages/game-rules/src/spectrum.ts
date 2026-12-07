@@ -60,7 +60,7 @@ export const spectrum = staged<SpectrumData>({
   bots: true,
   setup(players, ctx, o) {
     const humans = players.filter((p) => !p.isBot).map((p) => p.id);
-    const n = typeof o.rounds === 'number' && Number.isFinite(o.rounds) ? Math.max(1, Math.min(Math.floor(o.rounds), 10)) : Math.min(Math.max(humans.length, 3), 6);
+    const n = typeof o.rounds === 'number' && Number.isFinite(o.rounds) ? Math.max(1, Math.min(Math.floor(o.rounds), 15)) : Math.min(Math.max(humans.length, 3), 6);
     const pairs = shuffle(SPECTRUMS.map((_, i) => i), ctx.rng);
     const givers = shuffle(humans, ctx.rng);
     const rounds = Array.from({ length: n }, (_, i) => ({ pair: pairs[i % pairs.length], target: randInt(ctx.rng, 1, 100), giver: givers[i % givers.length] }));

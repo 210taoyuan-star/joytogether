@@ -781,7 +781,7 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
   );
   switch (room.gameId) {
     case 'commonGround':
-      return chips(t('optRounds'), 'rounds', [[3, '3'], [5, '5'], [8, '8']], 5);
+      return chips(t('optRounds'), 'rounds', [[5, '5'], [10, '10'], [15, '15']], 5);
     case 'aiQuiz':
       return chips(t('optCategory'), 'category', [['all', t('optAll')], ...(['myth', 'can', 'privacy', 'scam'] as const).map((c): [string, string] => [c, tx(AI_CATEGORY_NAMES[c])])], 'all');
     case 'majority':
@@ -790,7 +790,7 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
     case 'pairs':
     case 'faith':
     case 'spectrum':
-      return chips(t('optRounds'), 'rounds', [[3, '3'], [5, '5'], [8, '8']], room.gameId === 'majority' || room.gameId === 'estimate' ? 6 : 5);
+      return chips(t('optRounds'), 'rounds', [[5, '5'], [10, '10'], [15, '15']], 5);
     case 'caption':
       return chips(t('optRounds'), 'rounds', [[1, '1'], [3, '3'], [5, '5']], 3);
     case 'kidsPics':
@@ -799,14 +799,14 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
           {chips(t('optKidsCat'), 'category', [['all', t('kmAllCats')], ...(Object.keys(KIDS_CAT_NAMES) as (keyof typeof KIDS_CAT_NAMES)[]).map((c): [string, string] => [c, tx(KIDS_CAT_NAMES[c])])], 'all')}
           {chips(t('optKidsMode'), 'mode', [['normal', t('kmNormal')], ['listen', t('kmListen')], ['say', t('kmSay')], ['both', t('kmBoth')]], 'normal')}
           {(room.gameOptions.mode ?? 'normal') !== 'normal' && <p className="hint">{t('kmNote')}</p>}
-          {chips(t('optRounds'), 'rounds', [[5, '5'], [8, '8'], [12, '12']], 8)}
+          {chips(t('optRounds'), 'rounds', [[5, '5'], [10, '10'], [15, '15']], 10)}
         </>
       );
     case 'speakPics':
       return (
         <>
           {chips(t('optSpeakCat'), 'category', [['all', t('kmAllCats')], ...(Object.keys(SPEAK_CAT_NAMES) as (keyof typeof SPEAK_CAT_NAMES)[]).map((c): [string, string] => [c, tx(SPEAK_CAT_NAMES[c])])], 'all')}
-          {chips(t('optRounds'), 'rounds', [[5, '5'], [8, '8'], [12, '12']], 8)}
+          {chips(t('optRounds'), 'rounds', [[5, '5'], [10, '10'], [15, '15']], 10)}
           <p className="hint">{t('spNote')}</p>
         </>
       );
@@ -817,7 +817,12 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
     case 'story':
       return chips(t('optLaps'), 'rounds', [[1, '1'], [2, '2'], [3, '3']], 2);
     case 'festQuiz':
-      return chips(t('optPack'), 'pack', (['festival', 'bible'] as const).map((k): [string, string] => [k, tx(TRIVIA_PACK_NAMES[k])]), 'festival');
+      return (
+        <>
+          {chips(t('optPack'), 'pack', (['festival', 'bible'] as const).map((k): [string, string] => [k, tx(TRIVIA_PACK_NAMES[k])]), 'festival')}
+          {chips(t('optRounds'), 'rounds', [[5, '5'], [10, '10'], [15, '15']], 8)}
+        </>
+      );
     case 'values':
       return (
         <>
@@ -862,9 +867,9 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
     case 'animalQuiz':
     case 'emojiQuiz':
     case 'bibleWho':
-      return chips(t('optRounds'), 'rounds', [[5, '5'], [8, '8'], [10, '10']], 8);
+      return chips(t('optRounds'), 'rounds', [[5, '5'], [10, '10'], [15, '15']], 10);
     case 'mathRush':
-      return chips(t('optRounds'), 'rounds', [[5, '5'], [10, '10'], [20, '20']], 10);
+      return chips(t('optRounds'), 'rounds', [[5, '5'], [10, '10'], [15, '15'], [20, '20']], 10);
     case 'undercover':
     case 'hotPotato':
       return chips(t('optRounds'), 'rounds', [[1, '1'], [3, '3'], [5, '5']], 3);
