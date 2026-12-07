@@ -651,13 +651,13 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 }
 
 /* 小小看圖王：大圖選項 */
-.gv-kidsPics .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.gv-kidsPics .choice { font-size: 24px; min-height: 120px; display: block; padding: 14px 8px; text-align: center; line-height: 1.3; white-space: pre-line; border-left-width: 0; border-bottom: 8px solid var(--line); }
-.gv-kidsPics .choice::first-line { font-size: 60px; line-height: 1.25; }
-.gv-kidsPics .pnote { font-size: 20px; text-align: center; }
-.gv-kidsPics .question + .blocks .pnote:first-child, .gv-kidsPics .ptitle + .blocks .pnote:first-child { font-size: 56px; letter-spacing: 6px; }
-.gv-kidsPics .answerbox b, .gv-kidsPics .answerbox strong { font-size: 40px; }
-.voice-on .gv-kidsPics .choice::before { width: 34px; height: 34px; font-size: 18px; line-height: 34px; margin: 0 8px 0 0; vertical-align: 12px; }
+.gv-pics .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.gv-pics .choice { font-size: 24px; min-height: 120px; display: block; padding: 14px 8px; text-align: center; line-height: 1.3; white-space: pre-line; border-left-width: 0; border-bottom: 8px solid var(--line); }
+.gv-pics .choice::first-line { font-size: 60px; line-height: 1.25; }
+.gv-pics .pnote { font-size: 20px; text-align: center; }
+.gv-pics .question + .blocks .pnote:first-child, .gv-pics .ptitle + .blocks .pnote:first-child { font-size: 56px; letter-spacing: 6px; }
+.gv-pics .answerbox b, .gv-pics .answerbox strong { font-size: 40px; }
+.voice-on .gv-pics .choice::before { width: 34px; height: 34px; font-size: 18px; line-height: 34px; margin: 0 8px 0 0; vertical-align: 12px; }
 
 /* 只給語音念、不顯示的字 */
 .speakonly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

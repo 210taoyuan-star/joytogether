@@ -17,6 +17,7 @@ export type GameId =
   | 'caption'
   | 'jokes'
   | 'kidsPics'
+  | 'speakPics'
   | 'listen'
   | 'story'
   | 'knowMe'

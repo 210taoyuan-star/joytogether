@@ -47,3 +47,12 @@ export const KIDS_CAT_NAMES: Record<KidsCat, Text> = {
   pairs: tt('🧩 配一配', '🧩 Matching'),
   jobs: tt('🧑‍🚒 誰的工作', '🧑‍🚒 Jobs'),
 };
+
+export type SpeakCat = 'name' | 'sentence' | 'category' | 'yesno' | 'listen';
+export const SPEAK_CAT_NAMES: Record<SpeakCat, Text> = {
+  name: tt('🖼️ 看圖說名稱', '🖼️ Name the picture'),
+  sentence: tt('💬 句子接龍', '💬 Finish the sentence'),
+  category: tt('🗂️ 說出同類', '🗂️ Name things in a group'),
+  yesno: tt('👍 是非題', '👍 Yes or no'),
+  listen: tt('👂 聽指令', '👂 Listen and tap'),
+};

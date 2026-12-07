@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, KIDS_CAT_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, MODE_NAMES, MODE_ICONS, type PlayMode, type Text, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
+import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, KIDS_CAT_NAMES, SPEAK_CAT_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, MODE_NAMES, MODE_ICONS, type PlayMode, type Text, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
 import { VoiceReader, VoiceToggle } from './Voice.tsx';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
@@ -35,6 +35,7 @@ const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
   caption: PartyGame,
   jokes: PartyGame,
   kidsPics: PartyGame,
+  speakPics: PartyGame,
   listen: PartyGame,
   story: PartyGame,
   knowMe: PartyGame,
@@ -338,9 +339,9 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
             <span className="gicon bob" aria-hidden="true">{GAME_ICONS[room.gameId]}</span>
             <b>{tx(GAME_META[room.gameId].name)}</b>
           </div>
-          <VoiceReader watch={`${room.gameId}-${room.session}`} suggest={room.gameId === 'kidsPics'} />
+          <VoiceReader watch={`${room.gameId}-${room.session}`} suggest={room.gameId === 'kidsPics' || room.gameId === 'speakPics'} />
           {room.phase === 'RESULTS' && <Confetti key={room.session} icon={GAME_ICONS[room.gameId]} />}
-          <div className={`gv gv-${room.gameId}`}>
+          <div className={`gv gv-${room.gameId}${room.gameId === 'kidsPics' || room.gameId === 'speakPics' ? ' gv-pics' : ''}`}>
             <View view={room.game} room={room} isHost={isHost} act={conn.act} nameOf={nameOf} />
           </div>
           {room.phase === 'RESULTS' && (
@@ -656,6 +657,14 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
           {chips(t('optKidsMode'), 'mode', [['normal', t('kmNormal')], ['listen', t('kmListen')], ['say', t('kmSay')], ['both', t('kmBoth')]], 'normal')}
           {(room.gameOptions.mode ?? 'normal') !== 'normal' && <p className="hint">{t('kmNote')}</p>}
           {chips(t('optRounds'), 'rounds', [[5, '5'], [8, '8'], [12, '12']], 8)}
+        </>
+      );
+    case 'speakPics':
+      return (
+        <>
+          {chips(t('optSpeakCat'), 'category', [['all', t('kmAllCats')], ...(Object.keys(SPEAK_CAT_NAMES) as (keyof typeof SPEAK_CAT_NAMES)[]).map((c): [string, string] => [c, tx(SPEAK_CAT_NAMES[c])])], 'all')}
+          {chips(t('optRounds'), 'rounds', [[5, '5'], [8, '8'], [12, '12']], 8)}
+          <p className="hint">{t('spNote')}</p>
         </>
       );
     case 'jokes':

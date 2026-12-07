@@ -18,6 +18,7 @@ export const GAME_MINUTES: Record<GameId, number> = {
   caption: 15,
   jokes: 15,
   kidsPics: 10,
+  speakPics: 15,
   listen: 20,
   story: 15,
   estimate: 10,
