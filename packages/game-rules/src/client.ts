@@ -3,6 +3,7 @@
 export type { GameId, Lang, Text } from './types.ts';
 export type { Block, Input, Label, StagedView } from './staged.ts';
 export { GAME_META, type GameMeta } from './meta.ts';
+export { GAME_PURPOSE, MODE_NAMES, MODE_ICONS, type PlayMode, type Purpose } from './purpose.ts';
 export { GAME_GROUPS } from './groups.ts';
 export { GAME_ICONS, CONFETTI_ICONS } from './icons.ts';
 export { GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter } from './catalog.ts';

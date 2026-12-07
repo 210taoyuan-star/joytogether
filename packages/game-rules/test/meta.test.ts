@@ -14,3 +14,12 @@ test('GAME_META matches GAMES (regenerate meta.ts when adding a game)', () => {
     assert.equal(!!m.humansOnly, !!g.humansOnly, id);
   }
 });
+
+test('every game has a purpose, mode and feeling in both languages', async () => {
+  const { GAME_PURPOSE, MODE_NAMES } = await import('../src/purpose.ts');
+  assert.deepEqual(Object.keys(GAME_PURPOSE).sort(), Object.keys(GAMES).sort());
+  for (const [id, p] of Object.entries(GAME_PURPOSE)) {
+    assert.ok(p.mode in MODE_NAMES, id);
+    for (const k of ['goal', 'helps', 'feel', 'cheer'] as const) assert.ok(p[k].zh && p[k].en, `${id}.${k}`);
+  }
+});

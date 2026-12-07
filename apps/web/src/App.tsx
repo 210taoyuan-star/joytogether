@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
+import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, MODE_NAMES, MODE_ICONS, type PlayMode, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
 import { GuessNumber } from './games/GuessNumber.tsx';
@@ -332,6 +332,12 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
           </div>
           {room.phase === 'RESULTS' && <Confetti key={room.session} icon={GAME_ICONS[room.gameId]} />}
           <View view={room.game} room={room} isHost={isHost} act={conn.act} nameOf={nameOf} />
+          {room.phase === 'RESULTS' && (
+            <div className="cheer" key={`cheer-${room.session}`}>
+              <p className="cheerline">🌱 {tx(GAME_PURPOSE[room.gameId].cheer)}</p>
+              <p className="muted small">{t('cheerGain')}：{tx(GAME_PURPOSE[room.gameId].helps)}</p>
+            </div>
+          )}
           {room.phase === 'RESULTS' && room.lastResult && (
             <div className="sharecta">
               <button className="btn primary big" onClick={() => setShareCard(true)}>📸 {t('srOpen')}</button>
@@ -436,6 +442,7 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
             <span>{tx(game.desc)}</span>
           </div>
         )}
+        <WhyPlay id={room.gameId} />
         {isHost && <GameOptions conn={conn} room={room} />}
       </section>
 
@@ -478,6 +485,28 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
 }
 
 /** 倒數計時：伺服器給剩下的毫秒，畫面每秒更新；時間到由伺服器結束這一場。 */
+function ModeTag({ mode }: { mode: PlayMode }) {
+  const { tx } = useT();
+  return <span className={`modetag m-${mode}`}>{MODE_ICONS[mode]} {tx(MODE_NAMES[mode])}</span>;
+}
+
+/** 這款遊戲為什麼值得玩：目的、收穫、玩法、感受。 */
+function WhyPlay({ id }: { id: GameId }) {
+  const { t, tx } = useT();
+  const pp = GAME_PURPOSE[id];
+  return (
+    <div className="whyplay">
+      <h3>{t('whyTitle')}</h3>
+      <dl>
+        <dt>🎯 {t('whyGoal')}</dt><dd>{tx(pp.goal)}</dd>
+        <dt>🌱 {t('whyHelps')}</dt><dd>{tx(pp.helps)}</dd>
+        <dt>🎲 {t('whyMode')}</dt><dd><ModeTag mode={pp.mode} /></dd>
+        <dt>💛 {t('whyFeel')}</dt><dd>{tx(pp.feel)}</dd>
+      </dl>
+    </div>
+  );
+}
+
 /** 大廳選遊戲：依目的、長度、人數、AI、關鍵字篩選；找不到就可以建議新遊戲。 */
 function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
   const { t, tx } = useT();
@@ -486,7 +515,10 @@ function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
   const humans = room.players.filter((p) => !p.isBot).length;
   const seats = { all: room.players.length, humans };
   const fitOn = f.seats !== null;
-  const shown = filterGames(GAME_META, GAME_GROUPS, { ...f, seats: fitOn ? seats : null });
+  const [mode, setMode] = useState<PlayMode | null>(null);
+  const shown = filterGames(GAME_META, GAME_GROUPS, { ...f, seats: fitOn ? seats : null })
+    .map((g) => ({ ...g, ids: mode ? g.ids.filter((id) => GAME_PURPOSE[id].mode === mode) : g.ids }))
+    .filter((g) => g.ids.length > 0);
   const count = shown.reduce((n, g) => n + g.ids.length, 0);
   const total = GAME_GROUPS.reduce((n, g) => n + g.ids.length, 0);
   const set = (o: Partial<GameFilter>) => setF((x) => ({ ...x, ...o }));
@@ -509,6 +541,10 @@ function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
           {chip(fitOn, t('fitsNow', room.players.length), () => set({ seats: fitOn ? null : seats }))}
           {chip(f.aiOk, t('aiOk'), () => set({ aiOk: !f.aiOk }))}
         </div>
+        <div className="chips">
+          {chip(mode === null, t('anyMode'), () => setMode(null))}
+          {(Object.keys(MODE_NAMES) as PlayMode[]).map((m) => chip(mode === m, `${MODE_ICONS[m]} ${tx(MODE_NAMES[m])}`, () => setMode(mode === m ? null : m)))}
+        </div>
         <p className="muted small">{t('matchCount', count, total)}</p>
       </div>
       <div className="games">
@@ -519,6 +555,8 @@ function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
               <button key={id} className={`gamecard g-${id} ${room.gameId === id ? 'on' : ''}`} aria-pressed={room.gameId === id} onClick={() => conn.host('selectGame', { gameId: id })}>
                 <b><span className="gicon">{GAME_ICONS[id]}</span>{tx(GAME_META[id].name)}</b>
                 <span>{tx(GAME_META[id].desc)}</span>
+                <span className="gains">🌱 {tx(GAME_PURPOSE[id].helps)}</span>
+                <span className="purposetags"><ModeTag mode={GAME_PURPOSE[id].mode} /><span className="feel">💛 {tx(GAME_PURPOSE[id].feel)}</span></span>
                 <span className="gamemeta">{t('aboutMin', GAME_MINUTES[id])} · {t('playersRange', GAME_META[id].minPlayers, GAME_META[id].maxPlayers)}</span>
                 {GAME_META[id].humansOnly && <span className="humans">{t('humansOnly')}</span>}
               </button>

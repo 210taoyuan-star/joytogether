@@ -16,6 +16,7 @@ import { tycoon } from './tycoon.ts';
 import { lifeTown } from './lifeTown.ts';
 import { energyTower } from './energyTower.ts';
 export { GAME_ICONS, CONFETTI_ICONS } from './icons.ts';
+export { GAME_PURPOSE, MODE_NAMES, MODE_ICONS, type PlayMode, type Purpose } from './purpose.ts';
 export { SCENES, type Scene } from './scenes.ts';
 import { caption, couple, dateDice, estimate, festQuiz, knowMe, majority, pairs, story, twoTruths, values, whoMost } from './wave1.ts';
 
