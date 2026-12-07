@@ -38,6 +38,8 @@ export interface Room {
   recentActionIds: string[];
   /** 本房間累計排行榜：每場計分遊戲結束時加總。AI 另外標示。 */
   board: Record<string, BoardEntry>;
+  /** 最近一場計分遊戲的名次（結算分享卡用）。 */
+  lastResult: LastResult | null;
   /** 主持人設定的每場時間（分鐘，0 = 不限時，最長 MAX_MINUTES）。 */
   minutes: number;
   /** 這一場的結束時間；沒有限時或不在進行中時為 null。 */
@@ -108,6 +110,12 @@ export interface PlayerView {
   photoOk: boolean | null;
 }
 
+export interface LastResult {
+  gameId: GameId;
+  at: number;
+  rows: { id: string; name: string; isBot: boolean; score: number; rank: number }[];
+}
+
 export interface RoomView {
   code: string;
   you: string;
@@ -120,6 +128,8 @@ export interface RoomView {
   players: PlayerView[];
   game: unknown;
   board: BoardRow[];
+  /** 這一場的名次；只在結算畫面時提供。 */
+  lastResult: LastResult | null;
   /** 倒數計時：minutes = 設定，leftMs = 這一場剩下的毫秒（不限時或未開始為 null）。 */
   timer: { minutes: number; leftMs: number | null };
   photo: { call: number | null; rev: number };
@@ -251,7 +261,7 @@ export class RoomManager {
     const t = this.now();
     const room: Room = {
       code, hostId: player.id, lang, gameId: 'commonGround', gameOptions: {}, phase: 'LOBBY',
-      players: [player], state: null, session: 0, capacity: CAPACITY, createdAt: t, lastActive: t, recentActionIds: [], board: {},
+      players: [player], state: null, session: 0, capacity: CAPACITY, createdAt: t, lastActive: t, recentActionIds: [], board: {}, lastResult: null,
       minutes: 0, endsAt: null, photoCall: null, photoRev: 0, eventName: '', checkins: [], draws: [],
       verifyOn: false, verifySecret: randomBytes(16), verifyTries: new Map(),
     };
@@ -652,6 +662,7 @@ export class RoomManager {
       players: room.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, connected: p.isBot || p.connected, spectator: p.spectator, photoOk: p.isBot ? null : p.photoOk })),
       game: room.state === null ? null : game.view(room.state, me && !me.spectator ? playerId : null),
       board: this.boardRows(room),
+      lastResult: room.phase === 'RESULTS' ? room.lastResult : null,
       photo: { call: room.photoCall, rev: room.photoRev },
       attendance: (() => {
         const here = this.presentIds(room);
@@ -768,9 +779,19 @@ export class RoomManager {
     this.stopClock(room);
     room.phase = 'RESULTS';
     const scores = GAMES[room.gameId].scores?.(room.state);
+    room.lastResult = null;
     if (!scores) return;
     const entries = Object.entries(scores).filter(([id]) => room.players.some((p) => p.id === id));
     const top = Math.max(0, ...entries.map(([, v]) => v));
+    const sorted = entries.slice().sort((a, b) => b[1] - a[1]);
+    room.lastResult = {
+      gameId: room.gameId,
+      at: this.now(),
+      rows: sorted.map(([id, score]) => {
+        const p = room.players.find((x) => x.id === id)!;
+        return { id, name: p.name, isBot: p.isBot, score, rank: sorted.findIndex(([, v]) => v === score) + 1 };
+      }),
+    };
     for (const [id, pts] of entries) {
       const p = room.players.find((x) => x.id === id)!;
       const e = (room.board[id] ??= { name: p.name, isBot: p.isBot, points: 0, wins: 0, games: 0 });

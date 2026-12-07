@@ -12,6 +12,8 @@ import { readFile as readFileP, writeFile, unlink } from 'node:fs/promises';
 import { PHOTO_MAX_BYTES, claudeReviewer, reviewPipeline, stripJpegMeta, type ReviewMode } from './photos.ts';
 import { createHash } from 'node:crypto';
 import type { Photo } from './store.ts';
+import { ConcurrencyLimiter, LIMITS, RateLimiter, clientIp } from './limits.ts';
+import { SCENES } from '../../../packages/game-rules/src/scenes.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const DIST = path.join(ROOT, 'dist');
@@ -346,7 +348,24 @@ async function api(req: http.IncomingMessage, res: http.ServerResponse, pathname
 }
 
 const server = http.createServer();
-let handler: (req: http.IncomingMessage, res: http.ServerResponse) => void = (req, res) => void serveStatic(req, res);
+/** robots.txt 與 sitemap.xml：網址用這次請求的主機名稱（或 PUBLIC_URL）組出來。 */
+function seoFile(req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  const p = (req.url ?? '').split('?')[0];
+  if (p !== '/robots.txt' && p !== '/sitemap.xml') return false;
+  const proto = req.headers['x-forwarded-proto'] === 'https' || (req.socket as { encrypted?: boolean }).encrypted ? 'https' : 'http';
+  const base = (process.env.PUBLIC_URL || `${proto}://${req.headers.host ?? 'localhost'}`).replace(/\/$/, '');
+  if (p === '/robots.txt') {
+    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
+    res.end(`User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: ${base}/sitemap.xml\n`);
+    return true;
+  }
+  const urls = ['/', '/scenes/', ...SCENES.map((s) => `/scenes/${s.slug}/`)];
+  res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8' });
+  res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${base}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+  return true;
+}
+
+let handler: (req: http.IncomingMessage, res: http.ServerResponse) => void = (req, res) => void (seoFile(req, res) || serveStatic(req, res));
 
 if (DEV) {
   const { createServer } = await import('vite');
@@ -374,6 +393,12 @@ server.on('request', (req, res) => {
 /* ---------- WebSocket ---------- */
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024 });
+const connectLimit = new RateLimiter(LIMITS.connectPerMin, 60_000);
+const createLimitMin = new RateLimiter(LIMITS.createPerMin, 60_000);
+const createLimitHour = new RateLimiter(LIMITS.createPerHour, 3_600_000);
+const badJoinLimit = new RateLimiter(LIMITS.badJoinPerMin, 60_000);
+const openConns = new ConcurrencyLimiter(LIMITS.concurrent);
+setInterval(() => [connectLimit, createLimitMin, createLimitHour, badJoinLimit].forEach((l) => l.sweep()), 300_000).unref();
 
 server.on('upgrade', (req, socket, head) => {
   if (!req.url?.startsWith('/ws')) {
@@ -394,6 +419,13 @@ server.on('upgrade', (req, socket, head) => {
       return;
     }
   }
+  const ip = clientIp(req.headers, req.socket.remoteAddress);
+  if (!connectLimit.take(ip) || !openConns.acquire(ip)) {
+    socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n');
+    socket.destroy();
+    return;
+  }
+  socket.once('close', () => openConns.release(ip));
   wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
 });
 
@@ -402,6 +434,7 @@ type Alive = WebSocket & { isAlive?: boolean };
 wss.on('connection', (ws: Alive, req: http.IncomingMessage) => {
   // 連線時讀一次身分；沒有 cookie 的連線照樣能玩，只是不計額度
   const userId = store.sessionUser(readCookie(req, COOKIE))?.id ?? null;
+  const ip = clientIp(req.headers, req.socket.remoteAddress);
   let bound: { code: string; playerId: string } | null = null;
   let tokens = 40;
   let refill = Date.now();
@@ -437,6 +470,7 @@ wss.on('connection', (ws: Alive, req: http.IncomingMessage) => {
 
     switch (msg.t) {
       case 'create': {
+        if (!createLimitMin.take(ip) || !createLimitHour.take(ip)) return reply({ t: 'error', code: 'rate_limited' });
         if (bound) manager.leave(bound.code, bound.playerId);
         const { room, player } = manager.create(msg.name, lang, userId);
         bind(room.code, player.id, player.token);
@@ -445,8 +479,13 @@ wss.on('connection', (ws: Alive, req: http.IncomingMessage) => {
       }
       case 'join': {
         if (bound) manager.leave(bound.code, bound.playerId);
+        // 輸錯房號太多次就先擋一分鐘（連對的房號也先不讓進），避免有人一路猜房號
+        if (badJoinLimit.blocked(ip)) return reply({ t: 'error', code: 'rate_limited' });
         const r = manager.join(msg.code, msg.name, lang, userId);
-        if ('error' in r) return reply({ t: 'error', code: r.error });
+        if ('error' in r) {
+          if (r.error === 'room_not_found') badJoinLimit.take(ip);
+          return reply({ t: 'error', code: r.error });
+        }
         bind(r.room.code, r.player.id, r.player.token);
         manager.broadcast(r.room);
         return;

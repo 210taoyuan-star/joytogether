@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "node apps/server/src/server.ts --dev",
-    "build": "vite build",
+    "build": "vite build && node scripts/landing.ts",
     "start": "node apps/server/src/server.ts",
     "test": "node --test packages/game-rules/test/*.test.ts apps/server/test/*.test.ts",
     "typecheck": "tsc --noEmit"

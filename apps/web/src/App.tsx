@@ -13,6 +13,8 @@ import { Tycoon } from './games/Tycoon.tsx';
 import { LifeTown } from './games/LifeTown.tsx';
 import { EnergyTower } from './games/EnergyTower.tsx';
 import { Confetti } from './Confetti.tsx';
+import { BigScreen, JoinQr } from './BigScreen.tsx';
+import { ShareResult } from './ShareResult.tsx';
 import { Ranking } from './games/Ranking.tsx';
 import type { GameProps } from './games/common.ts';
 import { Avatar } from './Avatar.tsx';
@@ -288,6 +290,13 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
   const [album, setAlbum] = useState(false);
   const [attend, setAttend] = useState(false);
   const [drawOpen, setDrawOpen] = useState(false);
+  const [project, setProject] = useState(false);
+  const [shareCard, setShareCard] = useState(false);
+  useEffect(() => {
+    const on = () => setProject(true);
+    window.addEventListener('jt-project', on);
+    return () => window.removeEventListener('jt-project', on);
+  }, []);
   useAutoVerify(conn, room);
   const names = Object.fromEntries(room.players.map((p) => [p.id, p.name]));
   const nameOf = (id: string | null | undefined) => (id ? names[id] ?? '—' : '—');
@@ -304,6 +313,7 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
         <div className="topactions">
           <button className="link" onClick={() => setAttend(true)}>✅ {t('attendOpen')} {room.attendance.total}</button>
           <button className="link" onClick={() => setDrawOpen(true)}>🎁 {t('drawOpen')}</button>
+          {isHost && <button className="link" onClick={() => setProject(true)}>📺 {t('projectorShort')}</button>}
           <button className="link" onClick={() => setAlbum(true)}>📷 {t('albumOpen')}</button>
           <button className="link" onClick={onLang}>{t('langSwitch')}</button>
           <button className="link" onClick={() => setConfirm('leave')}>{t('leave')}</button>
@@ -322,6 +332,11 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
           </div>
           {room.phase === 'RESULTS' && <Confetti key={room.session} icon={GAME_ICONS[room.gameId]} />}
           <View view={room.game} room={room} isHost={isHost} act={conn.act} nameOf={nameOf} />
+          {room.phase === 'RESULTS' && room.lastResult && (
+            <div className="sharecta">
+              <button className="btn primary big" onClick={() => setShareCard(true)}>📸 {t('srOpen')}</button>
+            </div>
+          )}
           {room.phase === 'RESULTS' && <RoomBoard room={room} />}
           {isHost && (
             <div className="hostbar">
@@ -347,6 +362,8 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
       )}
 
       <VerifyBanner room={room} onOpen={() => setAttend(true)} />
+      {project && <BigScreen room={room} onClose={() => setProject(false)} />}
+      {shareCard && room.lastResult && <ShareResult room={room} onClose={() => setShareCard(false)} />}
       {attend && <AttendancePanel conn={conn} room={room} isHost={isHost} onClose={() => setAttend(false)} />}
       {drawOpen && <DrawPanel conn={conn} room={room} isHost={isHost} onClose={() => setDrawOpen(false)} />}
       <DrawReveal room={room} />
@@ -379,7 +396,7 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
 
   return (
     <div className="lobby">
-      <ShareCard code={room.code} />
+      <ShareCard code={room.code} onProject={() => window.dispatchEvent(new Event('jt-project'))} />
 
       <section className="card">
         <div className="cardhead">
@@ -658,7 +675,7 @@ function RoomBoard({ room }: { room: RoomView }) {
   );
 }
 
-function ShareCard({ code }: { code: string }) {
+function ShareCard({ code, onProject }: { code: string; onProject: () => void }) {
   const { t } = useT();
   const [copied, setCopied] = useState(false);
   const url = `${location.origin}/?room=${code}`;
@@ -681,6 +698,10 @@ function ShareCard({ code }: { code: string }) {
     <section className="card share">
       <h2>{t('invite')}</h2>
       <div className="bigcode" aria-label={`${t('room')} ${code}`}>{code}</div>
+      <div className="joinqr">
+        <JoinQr code={code} size={180} />
+        <p className="muted small">📱 {t('scanToJoin')}</p>
+      </div>
       <p className="hint">{t('inviteHint')}</p>
       <div className="row wrap">
         <a className="btn line" href={`https://line.me/R/share?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">{t('shareLine')}</a>
@@ -688,6 +709,7 @@ function ShareCard({ code }: { code: string }) {
         {canShare && (
           <button className="btn ghost" onClick={() => navigator.share({ text, url }).catch(() => {})}>{t('shareMore')}</button>
         )}
+        <button className="btn ghost" onClick={onProject}>📺 {t('projector')}</button>
       </div>
     </section>
   );
