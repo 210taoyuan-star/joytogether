@@ -670,3 +670,20 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 .scenelinks a.scenechip { display: inline-flex; align-items: center; border-color: var(--teal); font-weight: 700; }
 .scenelinks a.chip { text-decoration: none; color: inherit; }
 a.suggestlink { text-align: center; }
+
+/* 遊戲清單（購物車） */
+.gamewrap { position: relative; display: grid; }
+.cartadd { position: absolute; top: 8px; right: 8px; z-index: 1; border: 2px solid var(--teal); background: var(--card); color: var(--teal); border-radius: 99px; padding: 4px 12px; min-height: 36px; font-weight: 700; cursor: pointer; }
+.cartadd.in { background: var(--teal); color: #fff; opacity: .85; cursor: default; }
+.gamewrap .gamecard b { padding-right: 92px; }
+.cartlist { margin: 6px 0 12px; padding: 0; list-style: none; counter-reset: cart; display: grid; gap: 6px; }
+.cartlist li { display: flex; align-items: center; gap: 8px; background: var(--bg); border-radius: 12px; padding: 8px 10px; counter-increment: cart; }
+.cartlist li::before { content: counter(cart); font-weight: 800; color: var(--teal); min-width: 1.2em; }
+.cartlist .gicon { font-size: 22px; }
+.cartname { flex: 1; font-weight: 600; }
+.cartctl { display: flex; gap: 2px; }
+.cartctl .link { min-width: 36px; min-height: 36px; font-size: 18px; }
+.cartctl .link:disabled { opacity: .3; }
+.nextgame { width: 100%; }
+.upnext { text-align: center; margin: 12px 0; font-weight: 600; }
+.cartname small { display: block; font-weight: 400; }

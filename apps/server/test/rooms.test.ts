@@ -316,3 +316,35 @@ test('電腦抽獎：只抽簽到的真人；可排除主持人、離開的人�
   m.host(room.code, host.id, { op: 'draw', count: 10, noRepeat: false, includeHost: true });
   assert.deepEqual(view(host.id).draws[3].winners.map((w) => w.name), ['Host']); // 開了現場驗證：只抽已驗證的
 });
+
+test('遊戲清單：加入、排序、移除，「下一個」依序換遊戲並開始', () => {
+  const { m, view } = setup();
+  const { room, player: host } = m.create('Amy', 'zh');
+  m.host(room.code, host.id, { op: 'addBot' });
+  m.host(room.code, host.id, { op: 'queueAdd', gameId: 'wheel' });
+  m.host(room.code, host.id, { op: 'queueAdd', gameId: 'guessNumber' });
+  m.host(room.code, host.id, { op: 'queueAdd', gameId: 'wheel' }); // 重複不加
+  m.host(room.code, host.id, { op: 'queueAdd', gameId: 'nope' });
+  assert.deepEqual(view(host.id).playlist, ['wheel', 'guessNumber']);
+  m.host(room.code, host.id, { op: 'queueMove', index: 1, dir: -1 });
+  assert.deepEqual(view(host.id).playlist, ['guessNumber', 'wheel']);
+  m.host(room.code, host.id, { op: 'next' });
+  let v = view(host.id);
+  assert.equal(v.gameId, 'guessNumber');
+  assert.equal(v.phase, 'RUNNING');
+  assert.deepEqual(v.playlist, ['wheel']);
+  m.host(room.code, host.id, { op: 'next' }); // 進行中不能換
+  assert.equal(view(host.id).gameId, 'guessNumber');
+  m.host(room.code, host.id, { op: 'end' });
+  m.host(room.code, host.id, { op: 'queueRemove', index: 0 });
+  assert.deepEqual(view(host.id).playlist, []);
+  m.host(room.code, host.id, { op: 'next' });
+  v = view(host.id);
+  assert.equal(v.gameId, 'guessNumber');
+  assert.equal(v.phase, 'RESULTS');
+  // 只有主持人能改清單
+  const r = m.join(room.code, 'Ben', 'zh');
+  assert.ok(!('error' in r));
+  m.host(room.code, r.player.id, { op: 'queueAdd', gameId: 'wheel' });
+  assert.deepEqual(view(host.id).playlist, []);
+});

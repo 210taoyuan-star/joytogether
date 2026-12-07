@@ -28,6 +28,8 @@ export interface Room {
   lang: Lang;
   gameId: GameId;
   gameOptions: Record<string, unknown>;
+  /** 主持人先挑好的遊戲清單（購物車），按「下一個」依序玩。 */
+  playlist: GameId[];
   phase: Phase;
   players: Player[];
   state: unknown;
@@ -123,6 +125,8 @@ export interface RoomView {
   phase: Phase;
   gameId: GameId;
   gameOptions: Record<string, unknown>;
+  /** 接下來要玩的遊戲清單，大家都看得到。 */
+  playlist: GameId[];
   capacity: number;
   session: number;
   players: PlayerView[];
@@ -181,7 +185,14 @@ export type HostOp =
   | { op: 'verifyMode'; on: unknown }
   | { op: 'unverify'; playerId: unknown }
   | { op: 'draw'; prize?: unknown; count?: unknown; onlyPresent?: unknown; noRepeat?: unknown; includeHost?: unknown }
-  | { op: 'lobby' };
+  | { op: 'lobby' }
+  | { op: 'queueAdd'; gameId: unknown }
+  | { op: 'queueRemove'; index: unknown }
+  | { op: 'queueMove'; index: unknown; dir: unknown }
+  | { op: 'next' };
+
+/** 遊戲清單最多幾個。 */
+export const MAX_PLAYLIST = 10;
 
 export const CAPACITY = 8; // 免費主持方案單場上限，AI 也占座位
 export const MAX_BOTS = 4;
@@ -262,7 +273,7 @@ export class RoomManager {
     player.userId = userId;
     const t = this.now();
     const room: Room = {
-      code, hostId: player.id, lang, gameId: 'commonGround', gameOptions: {}, phase: 'LOBBY',
+      code, hostId: player.id, lang, gameId: 'commonGround', gameOptions: {}, playlist: [], phase: 'LOBBY',
       players: [player], state: null, session: 0, capacity: CAPACITY, createdAt: t, lastActive: t, recentActionIds: [], board: {}, lastResult: null,
       minutes: 0, endsAt: null, photoCall: null, photoRev: 0, eventName: '', checkins: [], draws: [],
       verifyOn: false, verifySecret: randomBytes(16), verifyTries: new Map(),
@@ -412,11 +423,38 @@ export class RoomManager {
         break;
       }
       case 'lobby': {
-        this.stopClock(room);
-        room.phase = 'LOBBY';
-        room.state = null;
-        for (const p of room.players) p.ad = null;
-        for (const p of room.players) p.spectator = false;
+        this.toLobby(room);
+        break;
+      }
+      case 'queueAdd': {
+        if (!isGameId(msg.gameId)) return this.err(playerId, 'bad_game');
+        if (room.playlist.includes(msg.gameId)) return this.err(playerId, 'already_queued');
+        if (room.playlist.length >= MAX_PLAYLIST) return this.err(playerId, 'playlist_full');
+        room.playlist.push(msg.gameId);
+        break;
+      }
+      case 'queueRemove': {
+        const i = Number(msg.index);
+        if (!Number.isInteger(i) || i < 0 || i >= room.playlist.length) return this.err(playerId, 'bad_target');
+        room.playlist.splice(i, 1);
+        break;
+      }
+      case 'queueMove': {
+        const i = Number(msg.index);
+        const j = i + (msg.dir === -1 ? -1 : 1);
+        if (!Number.isInteger(i) || i < 0 || j < 0 || j >= room.playlist.length) return this.err(playerId, 'bad_target');
+        [room.playlist[i], room.playlist[j]] = [room.playlist[j]!, room.playlist[i]!];
+        break;
+      }
+      case 'next': {
+        // 換清單裡的下一個遊戲並直接開始；人數不對就停在大廳讓主持人調整
+        if (room.phase === 'RUNNING') return this.err(playerId, 'game_running');
+        const id = room.playlist.shift();
+        if (!id) return this.err(playerId, 'playlist_empty');
+        this.toLobby(room);
+        room.gameId = id;
+        room.gameOptions = {};
+        this.begin(room, true);
         break;
       }
       default:
@@ -424,6 +462,14 @@ export class RoomManager {
     }
     this.broadcast(room);
     this.scheduleBots(room);
+  }
+
+  toLobby(room: Room): void {
+    this.stopClock(room);
+    room.phase = 'LOBBY';
+    room.state = null;
+    for (const p of room.players) p.ad = null;
+    for (const p of room.players) p.spectator = false;
   }
 
   /** 開始（或重新開始）目前選的遊戲。回傳錯誤代碼，成功回傳 null。 */
@@ -659,6 +705,7 @@ export class RoomManager {
       phase: room.phase,
       gameId: room.gameId,
       gameOptions: room.gameOptions,
+      playlist: room.playlist,
       capacity: room.capacity,
       session: room.session,
       players: room.players.map((p) => ({ id: p.id, name: p.name, isBot: p.isBot, connected: p.isBot || p.connected, spectator: p.spectator, photoOk: p.isBot ? null : p.photoOk })),

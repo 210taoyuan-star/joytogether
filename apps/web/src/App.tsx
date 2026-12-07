@@ -358,11 +358,17 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
             </div>
           )}
           {room.phase === 'RESULTS' && <RoomBoard room={room} />}
+          {room.phase === 'RESULTS' && room.playlist.length > 0 && !isHost && (
+            <p className="upnext">🛒 {t('cartUpNext')}：{room.playlist.map((id) => `${GAME_ICONS[id]} ${tx(GAME_META[id].name)}`).join('、')}</p>
+          )}
           {isHost && (
             <div className="hostbar">
               {room.phase === 'RESULTS' ? (
                 <>
-                  <button className="btn primary" onClick={() => conn.host('start')}>{t('playAgain')}</button>
+                  {room.playlist[0] && (
+                    <button className="btn primary big nextgame" onClick={() => conn.host('next')}>▶ {t('cartNext')}：{GAME_ICONS[room.playlist[0]]} {tx(GAME_META[room.playlist[0]].name)}</button>
+                  )}
+                  <button className={`btn ${room.playlist[0] ? 'ghost' : 'primary'}`} onClick={() => conn.host('start')}>{t('playAgain')}</button>
                   <button className="btn ghost" onClick={() => conn.host('lobby')}>{t('changeGame')}</button>
                 </>
               ) : (
@@ -445,6 +451,8 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
           </>
         )}
       </section>
+
+      <Playlist conn={conn} room={room} isHost={isHost} />
 
       <section className="card">
         <h2>{isHost ? t('pickGame') : t('nowPlaying')}</h2>
@@ -581,6 +589,44 @@ function WhyPlay({ id }: { id: GameId }) {
 }
 
 /** 大廳選遊戲：依目的、長度、人數、AI、關鍵字篩選；找不到就可以建議新遊戲。 */
+/** 遊戲清單（購物車）：主持人先挑好幾個遊戲，玩完一個按「下一個」接著玩。大家都看得到接下來玩什麼。 */
+function Playlist({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boolean }) {
+  const { t, tx } = useT();
+  const list = room.playlist;
+  if (!list.length && !isHost) return null;
+  const minutes = list.reduce((n, id) => n + GAME_MINUTES[id], 0);
+  return (
+    <section className="card playlist">
+      <div className="cardhead">
+        <h2>🛒 {t('cartTitle')}</h2>
+        {list.length > 0 && <span className="muted">{t('cartCount', list.length, minutes)}</span>}
+      </div>
+      {list.length === 0 ? (
+        <p className="muted small">{t('cartEmpty')}</p>
+      ) : (
+        <ol className="cartlist">
+          {list.map((id, i) => (
+            <li key={id}>
+              <span className="gicon" aria-hidden="true">{GAME_ICONS[id]}</span>
+              <span className="cartname">{tx(GAME_META[id].name)}<small className="muted">{t('aboutMin', GAME_MINUTES[id])}</small></span>
+              {isHost && (
+                <span className="cartctl">
+                  <button className="link" disabled={i === 0} aria-label={t('cartUp')} onClick={() => conn.host('queueMove', { index: i, dir: -1 })}>↑</button>
+                  <button className="link" disabled={i === list.length - 1} aria-label={t('cartDown')} onClick={() => conn.host('queueMove', { index: i, dir: 1 })}>↓</button>
+                  <button className="link danger" aria-label={t('cartRemove')} onClick={() => conn.host('queueRemove', { index: i })}>✕</button>
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {isHost && list.length > 0 && (
+        <button className="btn primary" onClick={() => conn.host('next')}>▶ {t('cartStart')}</button>
+      )}
+    </section>
+  );
+}
+
 function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
   const { t, tx } = useT();
   const [f, setF] = useState<GameFilter>(NO_FILTER);
@@ -625,7 +671,11 @@ function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
           <div key={group} className="gamegroup">
             <h3>{tx(GAME_GROUPS[group].name)}</h3>
             {ids.map((id) => (
-              <button key={id} className={`gamecard g-${id} ${room.gameId === id ? 'on' : ''}`} aria-pressed={room.gameId === id} onClick={() => conn.host('selectGame', { gameId: id })}>
+              <div key={id} className="gamewrap">
+              <button className={`cartadd ${room.playlist.includes(id) ? 'in' : ''}`} aria-label={t('cartAdd')} disabled={room.playlist.includes(id) || room.playlist.length >= 10} onClick={() => conn.host('queueAdd', { gameId: id })}>
+                {room.playlist.includes(id) ? `✓ ${t('cartIn')}` : `＋ ${t('cartAddShort')}`}
+              </button>
+              <button className={`gamecard g-${id} ${room.gameId === id ? 'on' : ''}`} aria-pressed={room.gameId === id} onClick={() => conn.host('selectGame', { gameId: id })}>
                 <b><span className="gicon">{GAME_ICONS[id]}</span>{tx(GAME_META[id].name)}</b>
                 <span>{tx(GAME_META[id].desc)}</span>
                 <span className="gains">🌱 {tx(GAME_PURPOSE[id].helps)}</span>
@@ -633,6 +683,7 @@ function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
                 <span className="gamemeta">{t('aboutMin', GAME_MINUTES[id])} · {t('playersRange', GAME_META[id].minPlayers, GAME_META[id].maxPlayers)}</span>
                 {GAME_META[id].humansOnly && <span className="humans">{t('humansOnly')}</span>}
               </button>
+              </div>
             ))}
           </div>
         ))}
