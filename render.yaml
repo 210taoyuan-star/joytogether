@@ -5,6 +5,7 @@ services:
     name: joytogether
     runtime: node
     plan: free
+    region: singapore # 離台灣最近，延遲最低
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
