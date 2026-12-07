@@ -46,6 +46,7 @@ export const GAME_ICONS: Record<GameId, string> = {
   bingo: '🎯',
   clueHunt: '🗝️',
   tycoon: '🏪',
+  lifeTown: '🏘️',
 };
 
 /** 彩帶裡混進去的小圖樣。 */

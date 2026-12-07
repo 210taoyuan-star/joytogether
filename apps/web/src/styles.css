@@ -487,3 +487,40 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 @keyframes jt-dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
 @keyframes jt-roll { 0% { transform: rotate(-200deg) scale(.4); opacity: .3; } 70% { transform: rotate(15deg) scale(1.1); } 100% { transform: none; } }
 @keyframes jt-gavel { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-14deg); } 55% { transform: rotate(6deg); } }
+
+/* ---------- 人生小鎮 ---------- */
+.ltstages { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0; margin: 0 0 8px; }
+.ltstages li { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 12px; opacity: .45; font-size: .7rem; text-align: center; }
+.ltstages li span { font-size: 1.4rem; }
+.ltstages li.past { opacity: .8; }
+.ltstages li.now { opacity: 1; background: color-mix(in srgb, var(--coral) 14%, var(--card)); font-weight: 700; }
+.ltstats { display: grid; gap: 6px; margin-top: 8px; }
+.ltstat { display: grid; grid-template-columns: 5.5em 1fr 2.2em 2.6em; align-items: center; gap: 6px; font-size: .9rem; }
+.ltstat b { text-align: right; }
+.lttrack { height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.lttrack i { display: block; height: 100%; border-radius: 6px; background: var(--teal); transition: width .8s ease; }
+.s-health .lttrack i { background: #e4572e; } .s-joy .lttrack i { background: #f2a541; } .s-skill .lttrack i { background: #4fa3d9; }
+.s-money .lttrack i { background: #5bb26a; } .s-social .lttrack i { background: #9a6bd1; } .s-family .lttrack i { background: #e0648f; }
+.ltstat em, .ltfx span { font-style: normal; font-weight: 700; font-size: .8rem; }
+.up { color: var(--good, #2e9d5b); } .down { color: #d0453a; }
+.ltfx { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.ltplan { display: flex; flex-direction: column; gap: 8px; }
+.lthours { font-weight: 700; color: var(--coral); text-align: center; font-size: 1.1rem; }
+.lthours.full { color: var(--good, #2e9d5b); }
+.ltact { display: grid; grid-template-columns: 1fr 44px 2em 44px; align-items: center; gap: 6px; }
+.ltact .btn { min-height: 40px; padding: 0; }
+.lthrs { text-align: center; font-size: 1.2rem; }
+.ltdots { grid-column: 1 / -1; color: var(--coral); letter-spacing: 2px; font-size: .7rem; min-height: .8em; margin-top: -6px; }
+.ltevent h3 { font-size: 1.15rem; line-height: 1.5; }
+.ltcardtag { color: var(--muted); font-size: .85rem; margin: 0; }
+.ltopts { display: grid; gap: 10px; }
+.ltopts .choice { text-align: left; }
+.ltpeople { display: grid; gap: 10px; }
+.ltperson.me { border: 2px solid var(--coral); }
+.lttitles { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ltstat em { animation: jt-pop .45s cubic-bezier(.2,1.4,.4,1) .4s both; }
+  .ltstages li.now span { animation: jt-bob 2.4s ease-in-out infinite; display: inline-block; }
+  .ltevent { animation: jt-flip .5s ease-out both; }
+  .lttitles .chip { animation: jt-pop .4s cubic-bezier(.2,1.4,.4,1) .6s both; }
+}
