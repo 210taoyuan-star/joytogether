@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, KIDS_CAT_NAMES, SPEAK_CAT_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, MODE_NAMES, MODE_ICONS, type PlayMode, type Text, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
+import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, KIDS_CAT_NAMES, SPEAK_CAT_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, SCENES, MODE_NAMES, MODE_ICONS, type PlayMode, type Text, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
 import { VoiceReader, VoiceToggle } from './Voice.tsx';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
@@ -193,6 +193,7 @@ function Home({ conn, onLang }: { conn: Conn; onLang: () => void }) {
       </section>
       <Account conn={conn} name={name} />
       <MyAlbums />
+      <SceneLinks />
       <button className="link suggestlink" onClick={() => setSuggest(true)}>💡 {t('suggestOpen')}</button>
       {suggest && <SuggestForm onClose={() => setSuggest(false)} />}
       {conn.notice === 'kicked' && <p className="notice">{t('kicked')}</p>}
@@ -500,6 +501,24 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
 }
 
 /** 倒數計時：伺服器給剩下的毫秒，畫面每秒更新；時間到由伺服器結束這一場。 */
+/** 首頁的情境推薦：尾牙、團康、教會、家族聚會…各有一頁推薦遊戲。 */
+function SceneLinks() {
+  const { t, lang } = useT();
+  const list = SCENES.filter((s) => s.lang === lang);
+  return (
+    <section className="card scenelinks">
+      <h2>🎯 {t('scenesTitle')}</h2>
+      <p className="muted small">{t('scenesHint')}</p>
+      <div className="chips">
+        {list.map((s) => (
+          <a key={s.slug} className="chip" href={`/scenes/${s.slug}/`}>{s.h1.split('：')[0].split(':')[0]}</a>
+        ))}
+      </div>
+      <a className="link" href="/scenes/">{t('scenesAll')} →</a>
+    </section>
+  );
+}
+
 /** 等待時的小笑話：先看題目，點一下再看笑點。 */
 function JokeBox({ joke }: { joke: { q: Text; a: Text } }) {
   const { t, tx } = useT();
@@ -595,6 +614,7 @@ function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
         ))}
         {count === 0 && <p className="notice">{t('noMatch')}</p>}
       </div>
+      <a className="link suggestlink" href="/scenes/" target="_blank" rel="noopener">🎯 {t('scenesPick')}</a>
       <button className="link suggestlink" onClick={() => setSuggest(true)}>💡 {t('suggestOpen')}</button>
       {suggest && <SuggestForm onClose={() => setSuggest(false)} />}
     </>

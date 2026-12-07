@@ -661,3 +661,8 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 
 /* 只給語音念、不顯示的字 */
 .speakonly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* 首頁情境推薦 */
+.scenelinks .chips { margin: 8px 0 10px; }
+.scenelinks a.chip { text-decoration: none; color: inherit; }
+a.suggestlink { text-align: center; }
