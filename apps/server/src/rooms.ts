@@ -1,7 +1,7 @@
 // 房間狀態機：LOBBY → RUNNING → RESULTS → (重開為新場次)。伺服器裁決，客戶端只呈現。
 import { createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
-import { GAMES, isGameId, moderate } from '../../../packages/game-rules/src/index.ts';
-import type { Ctx, GameId, Lang, PlayerRef, Rng } from '../../../packages/game-rules/src/index.ts';
+import { GAMES, JOKES, isGameId, moderate } from '../../../packages/game-rules/src/index.ts';
+import type { Ctx, GameId, Joke, Lang, PlayerRef, Rng } from '../../../packages/game-rules/src/index.ts';
 
 export type Phase = 'LOBBY' | 'RUNNING' | 'RESULTS';
 
@@ -130,6 +130,8 @@ export interface RoomView {
   board: BoardRow[];
   /** 這一場的名次；只在結算畫面時提供。 */
   lastResult: LastResult | null;
+  /** 大廳和結算畫面的小笑話（一次只送一則，題庫留在伺服器）。進行中為 null。 */
+  joke: Joke | null;
   /** 倒數計時：minutes = 設定，leftMs = 這一場剩下的毫秒（不限時或未開始為 null）。 */
   timer: { minutes: number; leftMs: number | null };
   photo: { call: number | null; rev: number };
@@ -663,6 +665,7 @@ export class RoomManager {
       game: room.state === null ? null : game.view(room.state, me && !me.spectator ? playerId : null),
       board: this.boardRows(room),
       lastResult: room.phase === 'RESULTS' ? room.lastResult : null,
+      joke: room.phase === 'RUNNING' ? null : JOKES[(room.createdAt + room.session * 7) % JOKES.length],
       photo: { call: room.photoCall, rev: room.photoRev },
       attendance: (() => {
         const here = this.presentIds(room);

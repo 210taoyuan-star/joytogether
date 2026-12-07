@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, MODE_NAMES, MODE_ICONS, type PlayMode, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
+import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, MODE_NAMES, MODE_ICONS, type PlayMode, type Text, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
 import { GuessNumber } from './games/GuessNumber.tsx';
@@ -32,6 +32,8 @@ const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
   twoTruths: PartyGame,
   estimate: PartyGame,
   caption: PartyGame,
+  jokes: PartyGame,
+  listen: PartyGame,
   story: PartyGame,
   knowMe: PartyGame,
   values: PartyGame,
@@ -338,6 +340,7 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
               <p className="muted small">{t('cheerGain')}：{tx(GAME_PURPOSE[room.gameId].helps)}</p>
             </div>
           )}
+          {room.phase === 'RESULTS' && room.joke && <JokeBox joke={room.joke} key={`joke-${room.session}`} />}
           {room.phase === 'RESULTS' && room.lastResult && (
             <div className="sharecta">
               <button className="btn primary big" onClick={() => setShareCard(true)}>📸 {t('srOpen')}</button>
@@ -446,6 +449,8 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
         {isHost && <GameOptions conn={conn} room={room} />}
       </section>
 
+      {room.joke && <JokeBox joke={room.joke} key={`joke-${room.session}`} />}
+
       <RoomBoard room={room} />
 
       <section className="card">
@@ -485,6 +490,21 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
 }
 
 /** 倒數計時：伺服器給剩下的毫秒，畫面每秒更新；時間到由伺服器結束這一場。 */
+/** 等待時的小笑話：先看題目，點一下再看笑點。 */
+function JokeBox({ joke }: { joke: { q: Text; a: Text } }) {
+  const { t, tx } = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="jokebox">
+      <span className="jokeicon" aria-hidden="true">😄</span>
+      <div>
+        <p className="jokeq"><b>{t('jokeTitle')}</b>{tx(joke.q)}</p>
+        {open ? <p className="jokea">{tx(joke.a)}</p> : <button className="link" onClick={() => setOpen(true)}>{t('jokeReveal')}</button>}
+      </div>
+    </div>
+  );
+}
+
 function ModeTag({ mode }: { mode: PlayMode }) {
   const { tx } = useT();
   return <span className={`modetag m-${mode}`}>{MODE_ICONS[mode]} {tx(MODE_NAMES[mode])}</span>;
@@ -620,6 +640,10 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
       return chips(t('optRounds'), 'rounds', [[3, '3'], [5, '5'], [8, '8']], room.gameId === 'majority' || room.gameId === 'estimate' ? 6 : 5);
     case 'caption':
       return chips(t('optRounds'), 'rounds', [[1, '1'], [3, '3'], [5, '5']], 3);
+    case 'jokes':
+      return chips(t('optRounds'), 'rounds', [[3, '3'], [4, '4'], [6, '6']], 4);
+    case 'listen':
+      return chips(t('optRounds'), 'rounds', [[3, '3'], [5, '5'], [8, '8']], 5);
     case 'story':
       return chips(t('optLaps'), 'rounds', [[1, '1'], [2, '2'], [3, '3']], 2);
     case 'festQuiz':

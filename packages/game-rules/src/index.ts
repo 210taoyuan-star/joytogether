@@ -15,6 +15,8 @@ import { clueHunt } from './clueHunt.ts';
 import { tycoon } from './tycoon.ts';
 import { lifeTown } from './lifeTown.ts';
 import { energyTower } from './energyTower.ts';
+import { jokes, listen } from './wave4.ts';
+export { jokes, listen, JOKES, randomJoke, FEELINGS, LISTEN_TOPICS, LISTEN_QUIZ, type Joke } from './wave4.ts';
 export { GAME_ICONS, CONFETTI_ICONS } from './icons.ts';
 export { GAME_PURPOSE, MODE_NAMES, MODE_ICONS, type PlayMode, type Purpose } from './purpose.ts';
 export { SCENES, type Scene } from './scenes.ts';
@@ -47,7 +49,7 @@ export { praise, gratitude, faith, spectrum, guessNumber, wheel, commonGround, a
 export const GAMES: Record<GameId, GameDef> = {
   commonGround, guessNumber, wheel, aiQuiz,
   majority, whoMost, twoTruths, estimate, caption, story, knowMe, values, pairs, festQuiz, couple, dateDice, praise, gratitude, faith, spectrum,
-  heartCards, timeMachine, love36, newYear, lifeChoices, dailyLove, loveConnect, ourFuture, happiness, geoQuiz, wordQuiz, idiomQuiz, animalQuiz, emojiQuiz, bibleWho, mathRush, undercover, taboo, charades, hotPotato, auction, bingo, clueHunt, tycoon, lifeTown, energyTower,
+  heartCards, timeMachine, love36, newYear, lifeChoices, dailyLove, loveConnect, ourFuture, happiness, geoQuiz, wordQuiz, idiomQuiz, animalQuiz, emojiQuiz, bibleWho, mathRush, undercover, taboo, charades, hotPotato, auction, bingo, clueHunt, tycoon, lifeTown, energyTower, jokes, listen,
 };
 
 export { GAME_GROUPS } from './groups.ts';

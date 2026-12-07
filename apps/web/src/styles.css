@@ -633,3 +633,10 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 .cheer .muted { color: #6d6474; }
 .cheerline { font-size: 18px; font-weight: 700; }
 @media (prefers-reduced-motion: no-preference) { .cheer { animation: jt-rise .5s ease-out both; } }
+
+/* 小笑話 */
+.jokebox { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; padding: 12px 14px; border-radius: var(--radius); background: #fffbea; color: #2b2233; border: 1px solid #f6e3a1; }
+.jokebox .jokeicon { font-size: 26px; line-height: 1; }
+.jokebox p { margin: 0 0 4px; }
+.jokebox .jokea { font-weight: 700; color: #b45309; }
+@media (prefers-reduced-motion: no-preference) { .jokebox .jokea { animation: jt-pop .4s ease-out both; } }

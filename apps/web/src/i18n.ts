@@ -62,6 +62,8 @@ const S = {
   optAllGroups: { zh: '全部目的', en: 'Any purpose' },
   anyLength: { zh: '不限長度', en: 'Any length' },
   fitsNow: { zh: (n: number) => `適合現在 ${n} 人`, en: (n: number) => `Fits ${n} now` },
+  jokeTitle: { zh: '小笑話：', en: 'Joke: ' },
+  jokeReveal: { zh: '看笑點 👀', en: 'Show punchline 👀' },
   anyMode: { zh: '不限玩法', en: 'Any style' },
   whyTitle: { zh: '為什麼玩這個', en: 'Why play this' },
   whyGoal: { zh: '目的', en: 'Goal' },

@@ -15,6 +15,8 @@ export type GameId =
   | 'twoTruths'
   | 'estimate'
   | 'caption'
+  | 'jokes'
+  | 'listen'
   | 'story'
   | 'knowMe'
   | 'values'
