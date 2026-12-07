@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GAMES, GAME_ICONS, GAME_MINUTES, SCENES, SCENE_GROUPS, SCENE_AUDIENCES, SCENE_GOALS, SCENE_TIMES, type Scene } from '../packages/game-rules/src/index.ts';
+import { GAMES, GAME_ICONS, GAME_MINUTES, GAME_GROUPS, GAME_PURPOSE, MODE_NAMES, MODE_ICONS, HOW_TO, SCENES, SCENE_GROUPS, SCENE_AUDIENCES, SCENE_GOALS, SCENE_TIMES, type Scene } from '../packages/game-rules/src/index.ts';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'dist', 'scenes');
@@ -25,6 +25,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .game{background:var(--card);border-radius:18px;padding:16px;border:2px solid var(--line)}.game h3{margin:0 0 6px;font-size:20px}.game .i{font-size:28px;margin-right:6px}
 .game p{margin:0 0 8px;color:var(--muted);font-size:15px}.meta{font-size:13px;color:var(--muted)}
 ul.tips li{margin:6px 0}details{background:var(--card);border-radius:14px;padding:12px 16px;margin:8px 0}summary{font-weight:700;cursor:pointer}
+.how{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px;padding:0;list-style:none;font-size:14px}.how li{background:var(--bg);border-radius:10px;padding:3px 8px}
+.allbtn{display:inline-block;margin:14px 0;font-weight:800;color:#1f9e8f}
 .more{display:flex;flex-wrap:wrap;gap:8px}.more a{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:6px 14px;text-decoration:none;font-size:15px}
 footer{margin:40px 0 20px;color:var(--muted);font-size:14px;text-align:center}
 @media(max-width:600px){.steps{grid-template-columns:1fr}}
@@ -71,6 +73,7 @@ function page(s: Scene): string {
 <div class="games">
 ${games}
 </div>
+<a class="allbtn" href="/games/">${t(`看全部 ${Object.keys(GAMES).length} 個遊戲 →`, `See all ${Object.keys(GAMES).length} games →`)}</a>
 <h2>${t('帶活動小技巧', 'Hosting tips')}</h2>
 <ul class="tips">${s.tips.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
 <h2>${t('常見問題', 'FAQ')}</h2>
@@ -102,8 +105,26 @@ function index(): string {
 <title>聚會遊戲情境推薦：依人數、對象、效果、時間挑 - JoyTogether</title><meta name="description" content="2 人約會到 200 人尾牙，依人數、對象、想要的效果和時間挑免下載手機遊戲。">
 <style>${CSS}</style></head><body><div class="wrap"><header><a class="brand" href="/">${LOGO}JoyTogether</a></header>
 <section class="hero"><h1>找適合你場合的聚會遊戲</h1><p>依人數分類，每個場合都標了適合的對象、效果和時間。在首頁也可以直接用條件篩選。</p><a class="cta" href="/">免費開一場 →</a></section>
+<p><a class="allbtn" href="/games/">看全部 ${Object.keys(GAMES).length} 個遊戲 →</a></p>
 ${sections}
 ${en ? `<h2>🌐 English</h2><div class="more">${en}</div>` : ''}
+<footer>© JoyTogether</footer></div></body></html>`;
+}
+
+/** 全部遊戲一覽：依分類列出每個遊戲的介紹、人數、時間和三步驟玩法。 */
+function allGames(): string {
+  const total = Object.keys(GAMES).length;
+  const sections = GAME_GROUPS.map((g) => `<h2>${esc(g.name.zh)}</h2><div class="games">${g.ids.map((id) => {
+    const m = GAMES[id];
+    const pp = GAME_PURPOSE[id];
+    return `<article class="game" id="${id}"><h3><span class="i">${GAME_ICONS[id]}</span>${esc(m.name.zh)}</h3><p>${esc(m.desc.zh)}</p><ol class="how">${HOW_TO[id].map((st, k) => `<li>${k + 1}. ${st.icon} ${esc(st.text.zh)}</li>`).join('')}</ol><div class="meta">${MODE_ICONS[pp.mode]} ${esc(MODE_NAMES[pp.mode].zh)}・約 ${GAME_MINUTES[id]} 分鐘・${m.minPlayers}–${m.maxPlayers} 人${m.humansOnly ? '・只限真人' : ''}</div></article>`;
+  }).join('')}</div>`).join('\n');
+  return `<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全部 ${total} 個聚會遊戲一覽：免下載手機就能玩 - JoyTogether</title><meta name="description" content="JoyTogether 全部 ${total} 個免下載聚會遊戲：破冰、派對、知識問答、情侶、陪伴練習，每個都有三步驟玩法說明。">
+<style>${CSS}</style></head><body><div class="wrap"><header><a class="brand" href="/">${LOGO}JoyTogether</a><a href="/scenes/">依場合挑</a></header>
+<section class="hero"><h1>全部 ${total} 個遊戲</h1><p>依分類列出，每個都有三步驟玩法。進房間後也能用人數、時間、玩法篩選，或加到「遊戲清單」一次排好。</p><a class="cta" href="/">免費開一場 →</a></section>
+<div class="more">${GAME_GROUPS.map((g) => `<a href="#${g.ids[0]}">${esc(g.name.zh)}（${g.ids.length}）</a>`).join('')}</div>
+${sections}
 <footer>© JoyTogether</footer></div></body></html>`;
 }
 
@@ -114,4 +135,7 @@ for (const s of SCENES) {
 }
 mkdirSync(OUT, { recursive: true });
 writeFileSync(path.join(OUT, 'index.html'), index());
+const GAMES_OUT = path.join(ROOT, 'dist', 'games');
+mkdirSync(GAMES_OUT, { recursive: true });
+writeFileSync(path.join(GAMES_OUT, 'index.html'), allGames());
 console.log(`scenes: ${SCENES.length} pages`);

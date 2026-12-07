@@ -93,6 +93,8 @@ const S = {
   cartUp: { zh: '往前', en: 'Move up' },
   cartDown: { zh: '往後', en: 'Move down' },
   cartRemove: { zh: '從清單移除', en: 'Remove from list' },
+  gamesAll: { zh: (n: number) => `看全部 ${n} 個遊戲`, en: (n: number) => `See all ${n} games` },
+  gamesAllTab: { zh: (n: number) => `全部 ${n} 個遊戲玩法一覽（開新分頁）`, en: (n: number) => `All ${n} games explained (new tab)` },
   scenesTitle: { zh: '看場合挑遊戲', en: 'Games for every occasion' },
   scenesHint: { zh: '選人數、對象、想要的效果和時間，下面就會列出適合的場合，每頁都有推薦遊戲和帶活動小技巧。', en: 'Pick group size, who is playing, the effect you want and how long you have; matching occasions appear below, each with game picks and hosting tips.' },
   scenesBySize: { zh: '幾個人？', en: 'How many?' },

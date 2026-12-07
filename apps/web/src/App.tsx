@@ -511,6 +511,7 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
 
 /** 倒數計時：伺服器給剩下的毫秒，畫面每秒更新；時間到由伺服器結束這一場。 */
 /** 首頁的情境挑選：選人數、對象、預計效果、時間，下面列出符合的情境頁。每排再點一次取消。 */
+const GAME_ORDER_COUNT = GAME_GROUPS.reduce((n, g) => n + g.ids.length, 0);
 type SceneFilter = { group?: string; who?: string; goal?: string; time?: string };
 function SceneLinks() {
   const { t, lang } = useT();
@@ -547,7 +548,10 @@ function SceneLinks() {
         <div className="scenerowtitle">👉 {exact.length ? t('scenesMatch') : t('scenesNear')}</div>
         <div className="chips">{(exact.length ? exact : near.length ? near : all).map(link)}</div>
       </div>
-      <a className="link" href="/scenes/">{t('scenesAll')} →</a>
+      <div className="scenefoot">
+        <a className="link" href="/scenes/">{t('scenesAll')} →</a>
+        <a className="link" href="/games/">{t('gamesAll', GAME_ORDER_COUNT)} →</a>
+      </div>
     </section>
   );
 }
@@ -733,6 +737,7 @@ function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
         {count === 0 && <p className="notice">{t('noMatch')}</p>}
       </div>
       <a className="link suggestlink" href="/scenes/" target="_blank" rel="noopener">🎯 {t('scenesPick')}</a>
+      <a className="link suggestlink" href="/games/" target="_blank" rel="noopener">📚 {t('gamesAllTab', total)}</a>
       <button className="link suggestlink" onClick={() => setSuggest(true)}>💡 {t('suggestOpen')}</button>
       {suggest && <SuggestForm onClose={() => setSuggest(false)} />}
     </>

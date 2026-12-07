@@ -706,3 +706,4 @@ a.suggestlink { text-align: center; }
 @keyframes howfade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes howbob { 50% { transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .howicon, .howfinal, .howtext, .howno { animation: howfade .3s ease both; } }
+.scenefoot { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 6px; }
