@@ -40,6 +40,13 @@ function place(i: number): { gridRow: number; gridColumn: number } {
   return { gridRow: 25 - i, gridColumn: 1 };
 }
 
+/** 棋子上的字：中文名取最後一個字（小樂 → 樂），英文取第一個字母；去掉 AI 前綴，免得 AI 玩家都是「A」。 */
+function initial(name: string): string {
+  const n = name.replace(/^AI\s*/i, '').trim() || name;
+  const chars = [...n];
+  return /[\u3400-\u9fff]/.test(n) ? chars[chars.length - 1]! : chars[0]!.toUpperCase();
+}
+
 export function Tycoon({ view, act, nameOf, room, isHost }: GameProps) {
   const v0 = view as TyView;
   // 主持人用房間的「結束這場」時，遊戲狀態不會變，以房間階段為準。
@@ -50,6 +57,7 @@ export function Tycoon({ view, act, nameOf, room, isHost }: GameProps) {
   const mine = me && !me.out ? me : null;
   const myTurn = !!mine && v.turn === mine.id;
   const here = mine ? v.board[mine.pos] : null;
+  const turnPos = v.turn && v.phase !== 'over' ? (v.players.find((p) => p.id === v.turn)?.pos ?? null) : null;
   const rank = [...v.players].sort((a, b) => Number(a.out) - Number(b.out) || b.worth - a.worth);
 
   return (
@@ -57,12 +65,22 @@ export function Tycoon({ view, act, nameOf, room, isHost }: GameProps) {
       <p className="muted center">{v.phase === 'over' ? t('tyOver') : t('tyRound', v.round, v.maxRounds)}</p>
       <div className="tyboard">
         {v.board.map((c, i) => (
-          <div key={i} className={`tycell k-${c.kind}`} style={{ ...place(i), borderTopColor: c.district !== undefined ? v.districts[c.district].color : undefined }} title={tx(c.name)}>
+          <div
+            key={i}
+            className={`tycell k-${c.kind}${turnPos === i ? ' turnhere' : ''}${mine && mine.pos === i ? ' mehere' : ''}`}
+            style={{ ...place(i), borderTopColor: c.district !== undefined ? v.districts[c.district].color : undefined, ['--tc' as string]: turnPos === i && v.turn ? color(v.turn) : undefined }}
+            title={tx(c.name)}
+          >
+            {mine && mine.pos === i && <span className="tyme" aria-label={t('tyYouHere')}>📍</span>}
             <span className="tyicon">{c.icon}</span>
             <span className="tyname">{tx(c.name)}</span>
             {c.kind === 'shop' && (c.owner ? <span className="tyown" style={{ background: color(c.owner) }}>{'★'.repeat(c.branches) || '·'}</span> : <span className="typrice">${c.price}</span>)}
             <span className="tytokens">
-              {v.players.filter((p) => !p.out && p.pos === i).map((p) => <i key={p.id} style={{ background: color(p.id) }} title={nameOf(p.id)} />)}
+              {v.players.filter((p) => !p.out && p.pos === i).map((p) => (
+                <i key={`${p.id}-${p.pos}`} className={`${p.id === room.you ? 'me' : ''}${p.id === v.turn ? ' now' : ''}`} style={{ background: color(p.id) }} title={nameOf(p.id)}>
+                  {initial(nameOf(p.id))}
+                </i>
+              ))}
             </span>
           </div>
         ))}

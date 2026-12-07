@@ -81,6 +81,7 @@ const S = {
   howPause: { zh: '暫停', en: 'Pause' },
   howReady: { zh: '就這樣，準備開玩！', en: 'That’s it. Ready to play!' },
   howStep: { zh: (n: number) => `第 ${n} 步`, en: (n: number) => `Step ${n}` },
+  tyYouHere: { zh: '你在這裡', en: 'You are here' },
   cartTitle: { zh: '今天的遊戲清單', en: "Today's game list" },
   cartEmpty: { zh: '在下面的遊戲按「＋ 清單」先挑好幾個，玩完一個按「下一個」就接著玩，不用每次重選。', en: 'Tap “+ List” on games below to line several up. After each game, tap “Next” to keep going.' },
   cartCount: { zh: (n: number, m: number) => `${n} 個・約 ${m} 分鐘`, en: (n: number, m: number) => `${n} games · ~${m} min` },

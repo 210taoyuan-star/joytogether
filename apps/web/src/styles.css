@@ -425,8 +425,15 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 .tyname { word-break: break-all; }
 .typrice { color: var(--muted, #888); font-size: .6rem; }
 .tyown { min-width: 16px; padding: 0 4px; border-radius: 8px; color: #fff; font-size: .6rem; font-weight: 700; }
-.tytokens { position: absolute; bottom: 2px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; }
-.tytokens i, .tydot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); vertical-align: middle; }
+.tytokens { position: absolute; bottom: 4px; left: 0; right: 0; display: flex; justify-content: center; }
+.tytokens i { display: grid; place-items: center; width: 22px; height: 22px; margin: 0 -3px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.35); color: #fff; font-style: normal; font-size: 12px; font-weight: 800; line-height: 1; position: relative; }
+.tytokens i.now { z-index: 2; transform: scale(1.15); }
+.tytokens i.me { outline: 3px solid #ffd23f; outline-offset: 0; z-index: 3; }
+.tycell { padding-bottom: 32px; }
+.tycell.turnhere { border-color: var(--tc); box-shadow: 0 0 0 3px var(--tc), 0 0 14px var(--tc); z-index: 1; overflow: visible; }
+.tycell.mehere { background: color-mix(in srgb, #ffd23f 22%, var(--card)); }
+.tyme { position: absolute; top: -4px; right: 0; font-size: 1rem; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+.tydot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); vertical-align: middle; }
 .tycenter { grid-row: 2 / 7; grid-column: 2 / 7; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 8px; }
 .tydice { font-size: 3.2rem; line-height: 1; }
 .tycard { font-size: .85rem; background: var(--card); border-radius: 10px; padding: 6px 10px; border: 1px dashed var(--line); }
@@ -472,6 +479,9 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
   .waitbox::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: jt-dots 1.4s steps(4) infinite; }
   .tydice { animation: jt-roll .55s cubic-bezier(.2,1.2,.4,1); }
   .tytokens i { animation: jt-pop .4s cubic-bezier(.2,1.4,.4,1) both; }
+  .tytokens i.now { animation: jt-pop .4s cubic-bezier(.2,1.4,.4,1) both, ty-hop 1s ease-in-out .4s infinite; }
+  .tycell.turnhere { animation: ty-glow 1.4s ease-in-out infinite; }
+  .tyme { animation: jt-bob 1.6s ease-in-out infinite; }
   .tyown { animation: jt-pop .35s ease-out both; }
   .tyact h3:first-child { animation: jt-gavel .6s ease-in-out; transform-origin: 20% 80%; }
   .tycard { animation: jt-flip .45s ease-out both; }
@@ -707,3 +717,5 @@ a.suggestlink { text-align: center; }
 @keyframes howbob { 50% { transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .howicon, .howfinal, .howtext, .howno { animation: howfade .3s ease both; } }
 .scenefoot { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 6px; }
+@keyframes ty-hop { 0%, 100% { transform: scale(1.15) translateY(0); } 50% { transform: scale(1.15) translateY(-5px); } }
+@keyframes ty-glow { 0%, 100% { box-shadow: 0 0 0 3px var(--tc), 0 0 6px var(--tc); } 50% { box-shadow: 0 0 0 3px var(--tc), 0 0 18px var(--tc); } }
