@@ -46,7 +46,8 @@ export type GameId =
   | 'bingo'
   | 'clueHunt'
   | 'tycoon'
-  | 'lifeTown';
+  | 'lifeTown'
+  | 'energyTower';
 
 /** Random number source in [0, 1). Server owns it; clients never decide outcomes. */
 export type Rng = () => number;

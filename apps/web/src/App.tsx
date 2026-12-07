@@ -11,6 +11,7 @@ import { DateDice } from './games/DateDice.tsx';
 import { Bingo } from './games/Bingo.tsx';
 import { Tycoon } from './games/Tycoon.tsx';
 import { LifeTown } from './games/LifeTown.tsx';
+import { EnergyTower } from './games/EnergyTower.tsx';
 import { Confetti } from './Confetti.tsx';
 import { Ranking } from './games/Ranking.tsx';
 import type { GameProps } from './games/common.ts';
@@ -65,6 +66,7 @@ const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
   clueHunt: PartyGame,
   tycoon: Tycoon,
   lifeTown: LifeTown,
+  energyTower: EnergyTower,
 };
 
 export function App() {
@@ -627,6 +629,8 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
           {chips(t('optItems'), 'rounds', [[4, '4'], [6, '6'], [8, '8']], 6)}
         </>
       );
+    case 'energyTower':
+      return chips(t('optEtRounds'), 'rounds', [[6, '6'], [8, '8'], [10, '10']], 8);
     case 'tycoon':
       return chips(t('optTyRounds'), 'rounds', [[8, '8'], [12, '12'], [16, '16']], 12);
     case 'clueHunt':
