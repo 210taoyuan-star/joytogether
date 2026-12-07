@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Lang } from '../../../packages/game-rules/src/index.ts';
+import type { Lang } from '../../../packages/game-rules/src/client.ts';
 import type { Outgoing, RoomView } from '../../server/src/rooms.ts';
 
 export type { RoomView };

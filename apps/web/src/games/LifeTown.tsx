@@ -1,6 +1,6 @@
 // 人生小鎮畫面：階段進度 → 分配 10 小時＋約朋友 → 人生事件二選一 → 公布大家的變化 → 最後的人生總結與稱號。
 import { useState } from 'react';
-import { ACT_NAMES, LT_ACTS, STAT_KEYS, STAT_NAMES, LT_TITLES, type LifePlan, type StatKey, type Text } from '../../../../packages/game-rules/src/index.ts';
+import { ACT_NAMES, LT_ACTS, STAT_KEYS, STAT_NAMES, LT_TITLES, type LifePlan, type StatKey, type Text } from '../../../../packages/game-rules/src/client.ts';
 import { useT } from '../i18n.ts';
 import { Avatar } from '../Avatar.tsx';
 import type { GameProps } from './common.ts';

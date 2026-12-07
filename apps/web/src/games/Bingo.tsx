@@ -1,6 +1,6 @@
 // 歡樂賓果（找人賓果）畫面：點格子 → 選一位符合的人 → 格子填上名字。
 import { useState } from 'react';
-import type { Text } from '../../../../packages/game-rules/src/index.ts';
+import type { Text } from '../../../../packages/game-rules/src/client.ts';
 import { useT } from '../i18n.ts';
 import { Avatar } from '../Avatar.tsx';
 import type { GameProps } from './common.ts';

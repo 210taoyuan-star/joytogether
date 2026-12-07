@@ -1,6 +1,6 @@
 // 通用遊戲畫面：所有建在分段回合引擎上的遊戲都用這一個元件，畫面內容完全由伺服器的 view 決定。
 import { useState, type FormEvent } from 'react';
-import type { Block, Input, Label, StagedView } from '../../../../packages/game-rules/src/index.ts';
+import type { Block, Input, Label, StagedView } from '../../../../packages/game-rules/src/client.ts';
 import { useT } from '../i18n.ts';
 import { Avatar } from '../Avatar.tsx';
 import type { GameProps } from './common.ts';

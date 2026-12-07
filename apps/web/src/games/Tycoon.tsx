@@ -1,6 +1,6 @@
 // 商業大亨畫面：7×7 外圈棋盤（24 格），中間顯示骰子與輪到誰；下方是要做的動作、資產表與紀錄。
 import { useState, type FormEvent } from 'react';
-import type { Text } from '../../../../packages/game-rules/src/index.ts';
+import type { Text } from '../../../../packages/game-rules/src/client.ts';
 import { useT } from '../i18n.ts';
 import type { GameProps } from './common.ts';
 

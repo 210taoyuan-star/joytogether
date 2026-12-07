@@ -1,7 +1,7 @@
 // 加入房間的 QR 碼，以及給投影機／大電視用的全螢幕邀請頁：品牌、標語、超大 QR 碼、房號、即時加入人數。
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { GAMES, GAME_ICONS } from '../../../packages/game-rules/src/index.ts';
+import { GAME_META, GAME_ICONS } from '../../../packages/game-rules/src/client.ts';
 import type { RoomView } from './net.ts';
 import { useT } from './i18n.ts';
 import { Avatar } from './Avatar.tsx';
@@ -48,7 +48,7 @@ export function BigScreen({ room, onClose }: { room: RoomView; onClose: () => vo
           <b>{room.code}</b>
         </div>
         <div className="bsgame">
-          {t('bsNow')} <span>{GAME_ICONS[room.gameId]}</span> <b>{tx(GAMES[room.gameId].name)}</b>
+          {t('bsNow')} <span>{GAME_ICONS[room.gameId]}</span> <b>{tx(GAME_META[room.gameId].name)}</b>
         </div>
       </div>
       <div className="bsright">

@@ -5,9 +5,10 @@ import type { Text } from './types.ts';
 import { shuffle } from './rng.ts';
 import { cleanText, has, ids, isIndex, staged, type Block, type StagedState } from './staged.ts';
 
+import type { PraisePack } from './names.ts';
+export { PRAISE_PACK_NAMES, type PraisePack } from './names.ts';
 const tt = (zh: string, en: string): Text => ({ zh, en });
 
-export type PraisePack = 'general' | 'church';
 
 export const PRAISE_QUALITIES: Record<PraisePack, Text[]> = {
   general: [
@@ -23,10 +24,6 @@ export const PRAISE_QUALITIES: Record<PraisePack, Text[]> = {
   ],
 };
 
-export const PRAISE_PACK_NAMES: Record<PraisePack, Text> = {
-  general: tt('一般', 'General'),
-  church: tt('教會小組（聖靈果子）', 'Church group (fruit of the Spirit)'),
-};
 
 /** 讚美小學堂：每場抽一題，教「怎麼讚美」與「怎麼收下讚美」。 */
 export const PRAISE_LESSONS: { q: Text; options: Text[]; answer: number; explain: Text }[] = [

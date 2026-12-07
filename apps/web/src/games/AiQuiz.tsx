@@ -1,4 +1,4 @@
-import { AI_CATEGORY_NAMES, type Text } from '../../../../packages/game-rules/src/index.ts';
+import { AI_CATEGORY_NAMES, type Text } from '../../../../packages/game-rules/src/client.ts';
 import { useT } from '../i18n.ts';
 import type { GameProps } from './common.ts';
 

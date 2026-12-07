@@ -1,6 +1,6 @@
 // 能量塔爭奪戰畫面：上方是自己的隊伍與角色，中間三條路線（藍隊在左、紅隊在右），下方選路線與行動、看隊友的安排、看公布結果。
 import { useEffect, useState } from 'react';
-import { ET_LANES, ET_ROLES, LANE_NAMES, MOVE_NAMES, TOWER_AT, BASE_AT, BOOST_COST, type Lane, type Move, type Team, type EtRole } from '../../../../packages/game-rules/src/index.ts';
+import { ET_LANES, ET_ROLES, LANE_NAMES, MOVE_NAMES, TOWER_AT, BASE_AT, BOOST_COST, type Lane, type Move, type Team, type EtRole } from '../../../../packages/game-rules/src/client.ts';
 import { useT } from '../i18n.ts';
 import type { GameProps } from './common.ts';
 

@@ -109,7 +109,8 @@ export interface TriviaQuestion {
   answer: number;
   explain: Text;
 }
-export type TriviaPack = 'festival' | 'bible';
+import type { TriviaPack } from './names.ts';
+export { TRIVIA_PACK_NAMES, type TriviaPack } from './names.ts';
 export const TRIVIA: Record<TriviaPack, TriviaQuestion[]> = {
   festival: [
     { q: t('中秋節是農曆哪一天？', 'When is the Mid-Autumn Festival (lunar calendar)?'), options: [t('八月十五', '8th month, 15th day'), t('五月初五', '5th month, 5th day'), t('正月十五', '1st month, 15th day'), t('七月初七', '7th month, 7th day')], answer: 0, explain: t('這天月亮最圓；在台灣還流行烤肉、吃月餅和柚子。', 'The moon is fullest; in Taiwan people barbecue and eat mooncakes and pomelos.') },
@@ -136,7 +137,6 @@ export const TRIVIA: Record<TriviaPack, TriviaQuestion[]> = {
     { q: t('創世記說，神在第幾天歇了一切的工？', 'In Genesis, on which day did God rest?'), options: [t('第五天', 'Fifth'), t('第六天', 'Sixth'), t('第七天', 'Seventh'), t('第八天', 'Eighth')], answer: 2, explain: t('創世記第 2 章第 2 節。', 'Genesis 2:2.') },
   ],
 };
-export const TRIVIA_PACK_NAMES: Record<TriviaPack, Text> = { festival: t('節慶由來', 'Festivals'), bible: t('聖經入門', 'Bible basics') };
 
 /* ---------- 你懂我嗎・雙人版 ---------- */
 export interface CoupleQuestion {

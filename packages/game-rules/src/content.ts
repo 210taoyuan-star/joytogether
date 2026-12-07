@@ -53,14 +53,9 @@ export const COMMON_GROUND_QUESTIONS: PollQuestion[] = [
 ];
 
 /* ---------- AI 入門小學堂（教學遊戲 61–64 的入門版） ---------- */
-export type AiCategory = 'myth' | 'can' | 'privacy' | 'scam';
 
-export const AI_CATEGORY_NAMES: Record<AiCategory, Text> = {
-  myth: t('真的還假的', 'True or false'),
-  can: t('AI 會做什麼', 'What AI can do'),
-  privacy: t('隱私紅綠燈', 'Privacy traffic light'),
-  scam: t('防詐大作戰', 'Spot the scam'),
-};
+import { type AiCategory } from './names.ts';
+export { AI_CATEGORY_NAMES, type AiCategory } from './names.ts';
 
 export interface QuizQuestion extends PollQuestion {
   cat: AiCategory;

@@ -49,14 +49,8 @@ export const GAMES: Record<GameId, GameDef> = {
   heartCards, timeMachine, love36, newYear, lifeChoices, dailyLove, loveConnect, ourFuture, happiness, geoQuiz, wordQuiz, idiomQuiz, animalQuiz, emojiQuiz, bibleWho, mathRush, undercover, taboo, charades, hotPotato, auction, bingo, clueHunt, tycoon, lifeTown, energyTower,
 };
 
-/** 大廳的分組：破冰優先。 */
-export const GAME_GROUPS: { name: Text; ids: GameId[] }[] = [
-  { name: { zh: '破冰認識', en: 'Icebreakers' }, ids: ['commonGround', 'bingo', 'twoTruths', 'pairs', 'knowMe', 'values', 'heartCards', 'lifeChoices', 'happiness', 'lifeTown'] },
-  { name: { zh: '鼓勵感恩', en: 'Encourage & give thanks' }, ids: ['praise', 'gratitude', 'newYear'] },
-  { name: { zh: '派對同樂', en: 'Party' }, ids: ['wheel', 'guessNumber', 'undercover', 'taboo', 'charades', 'hotPotato', 'auction', 'tycoon', 'energyTower', 'clueHunt', 'majority', 'whoMost', 'spectrum', 'caption', 'story'] },
-  { name: { zh: '知識問答', en: 'Quiz' }, ids: ['estimate', 'festQuiz', 'geoQuiz', 'wordQuiz', 'idiomQuiz', 'mathRush', 'animalQuiz', 'emojiQuiz', 'bibleWho', 'faith', 'aiQuiz'] },
-  { name: { zh: '情侶兩人', en: 'For two' }, ids: ['couple', 'loveConnect', 'love36', 'ourFuture', 'timeMachine', 'dailyLove', 'dateDice'] },
-];
+export { GAME_GROUPS } from './groups.ts';
+import { GAME_GROUPS } from './groups.ts';
 export const GAME_ORDER: GameId[] = GAME_GROUPS.flatMap((g) => g.ids);
 
 export function isGameId(x: unknown): x is GameId {

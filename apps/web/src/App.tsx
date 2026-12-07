@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { GAMES, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, type GameId, type Lang } from '../../../packages/game-rules/src/index.ts';
+import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
 import { GuessNumber } from './games/GuessNumber.tsx';
@@ -328,7 +328,7 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
           {me?.spectator && <p className="notice">{t('watching')}</p>}
           <div className="gamehead" key={`${room.gameId}-${room.session}`}>
             <span className="gicon bob" aria-hidden="true">{GAME_ICONS[room.gameId]}</span>
-            <b>{tx(GAMES[room.gameId].name)}</b>
+            <b>{tx(GAME_META[room.gameId].name)}</b>
           </div>
           {room.phase === 'RESULTS' && <Confetti key={room.session} icon={GAME_ICONS[room.gameId]} />}
           <View view={room.game} room={room} isHost={isHost} act={conn.act} nameOf={nameOf} />
@@ -389,7 +389,7 @@ function RoomScreen({ conn, room, onLang }: { conn: Conn; room: RoomView; onLang
 
 function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boolean }) {
   const { t, tx } = useT();
-  const game = GAMES[room.gameId];
+  const game = GAME_META[room.gameId];
   const seated = game.humansOnly ? room.players.filter((p) => !p.isBot).length : room.players.length;
   const short = seated < game.minPlayers;
   const tooMany = seated > game.maxPlayers;
@@ -486,7 +486,7 @@ function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
   const humans = room.players.filter((p) => !p.isBot).length;
   const seats = { all: room.players.length, humans };
   const fitOn = f.seats !== null;
-  const shown = filterGames(GAMES, GAME_GROUPS, { ...f, seats: fitOn ? seats : null });
+  const shown = filterGames(GAME_META, GAME_GROUPS, { ...f, seats: fitOn ? seats : null });
   const count = shown.reduce((n, g) => n + g.ids.length, 0);
   const total = GAME_GROUPS.reduce((n, g) => n + g.ids.length, 0);
   const set = (o: Partial<GameFilter>) => setF((x) => ({ ...x, ...o }));
@@ -517,10 +517,10 @@ function GamePicker({ conn, room }: { conn: Conn; room: RoomView }) {
             <h3>{tx(GAME_GROUPS[group].name)}</h3>
             {ids.map((id) => (
               <button key={id} className={`gamecard g-${id} ${room.gameId === id ? 'on' : ''}`} aria-pressed={room.gameId === id} onClick={() => conn.host('selectGame', { gameId: id })}>
-                <b><span className="gicon">{GAME_ICONS[id]}</span>{tx(GAMES[id].name)}</b>
-                <span>{tx(GAMES[id].desc)}</span>
-                <span className="gamemeta">{t('aboutMin', GAME_MINUTES[id])} · {t('playersRange', GAMES[id].minPlayers, GAMES[id].maxPlayers)}</span>
-                {GAMES[id].humansOnly && <span className="humans">{t('humansOnly')}</span>}
+                <b><span className="gicon">{GAME_ICONS[id]}</span>{tx(GAME_META[id].name)}</b>
+                <span>{tx(GAME_META[id].desc)}</span>
+                <span className="gamemeta">{t('aboutMin', GAME_MINUTES[id])} · {t('playersRange', GAME_META[id].minPlayers, GAME_META[id].maxPlayers)}</span>
+                {GAME_META[id].humansOnly && <span className="humans">{t('humansOnly')}</span>}
               </button>
             ))}
           </div>

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Lang, Text } from '../../../packages/game-rules/src/index.ts';
+import type { Lang, Text } from '../../../packages/game-rules/src/client.ts';
 
 type Entry = Text | { zh: (...a: any[]) => string; en: (...a: any[]) => string };
 

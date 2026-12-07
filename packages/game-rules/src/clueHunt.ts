@@ -34,9 +34,9 @@ export const CHRISTMAS_WORDS: Text[] = [
   tt('卡片', 'Card'), tt('煙囪', 'Chimney'), tt('雪人', 'Snowman'), tt('烤火雞', 'Roast turkey'), tt('緞帶', 'Ribbon'), tt('報佳音', 'Carolling'),
 ];
 
-export type ClueDeck = 'general' | 'family' | 'christmas';
+import type { ClueDeck } from './names.ts';
+export { CLUE_DECK_NAMES, type ClueDeck } from './names.ts';
 export const CLUE_DECKS: Record<ClueDeck, Text[]> = { general: CLUE_WORDS, family: FAMILY_WORDS, christmas: CHRISTMAS_WORDS };
-export const CLUE_DECK_NAMES: Record<ClueDeck, Text> = { general: tt('一般', 'General'), family: tt('家庭', 'Family'), christmas: tt('聖誕', 'Christmas') };
 
 export type Team = 'red' | 'blue';
 type Color = Team | 'neutral' | 'treasure';

@@ -82,7 +82,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[\s・·'’"“”!?！？
 
 /** 依條件篩出遊戲，保留分類順序。回傳每個分類剩下的遊戲（空分類會拿掉）。 */
 export function filterGames(
-  games: Record<GameId, GameDef>,
+  games: Record<GameId, Pick<GameDef, 'name' | 'desc' | 'minPlayers' | 'maxPlayers' | 'humansOnly'>>,
   groups: { name: Text; ids: GameId[] }[],
   f: GameFilter,
 ): { group: number; ids: GameId[] }[] {

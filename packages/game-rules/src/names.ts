@@ -1,0 +1,33 @@
+// 各遊戲題庫包的名稱（前端選單要用），題庫本身不在這裡。
+import type { Text } from './types.ts';
+
+const tt = (zh: string, en: string): Text => ({ zh, en });
+
+export type AiCategory = 'myth' | 'can' | 'privacy' | 'scam';
+
+export const AI_CATEGORY_NAMES: Record<AiCategory, Text> = {
+  myth: tt('真的還假的', 'True or false'),
+  can: tt('AI 會做什麼', 'What AI can do'),
+  privacy: tt('隱私紅綠燈', 'Privacy traffic light'),
+  scam: tt('防詐大作戰', 'Spot the scam'),
+};
+
+export type ClueDeck = 'general' | 'family' | 'christmas';
+export const CLUE_DECK_NAMES: Record<ClueDeck, Text> = { general: tt('一般', 'General'), family: tt('家庭', 'Family'), christmas: tt('聖誕', 'Christmas') };
+
+export type GratitudePack = 'general' | 'church';
+
+export const GRATITUDE_PACK_NAMES: Record<GratitudePack, Text> = {
+  general: tt('一般', 'General'),
+  church: tt('教會小組', 'Church group'),
+};
+
+export type PraisePack = 'general' | 'church';
+
+export const PRAISE_PACK_NAMES: Record<PraisePack, Text> = {
+  general: tt('一般', 'General'),
+  church: tt('教會小組（聖靈果子）', 'Church group (fruit of the Spirit)'),
+};
+
+export type TriviaPack = 'festival' | 'bible';
+export const TRIVIA_PACK_NAMES: Record<TriviaPack, Text> = { festival: tt('節慶由來', 'Festivals'), bible: tt('聖經入門', 'Bible basics') };

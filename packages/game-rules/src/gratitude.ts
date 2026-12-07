@@ -5,9 +5,10 @@ import type { Text } from './types.ts';
 import { shuffle } from './rng.ts';
 import { cleanText, ids, staged, type Block, type StagedState } from './staged.ts';
 
+import type { GratitudePack } from './names.ts';
+export { GRATITUDE_PACK_NAMES, type GratitudePack } from './names.ts';
 const tt = (zh: string, en: string): Text => ({ zh, en });
 
-export type GratitudePack = 'general' | 'church';
 
 export const GRATITUDE_PROMPTS: Record<GratitudePack, Text[]> = {
   general: [
@@ -28,10 +29,6 @@ export const GRATITUDE_PROMPTS: Record<GratitudePack, Text[]> = {
   ],
 };
 
-export const GRATITUDE_PACK_NAMES: Record<GratitudePack, Text> = {
-  general: tt('一般', 'General'),
-  church: tt('教會小組', 'Church group'),
-};
 
 const MAX = 60;
 type Share = { pid: string; text: string };

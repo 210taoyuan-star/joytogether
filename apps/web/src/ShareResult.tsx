@@ -2,7 +2,7 @@
 // 卡片底部帶「下次換你當主揪」與網址、QR 碼，讓看到的人知道去哪裡玩。
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { GAMES, GAME_ICONS } from '../../../packages/game-rules/src/index.ts';
+import { GAME_META, GAME_ICONS } from '../../../packages/game-rules/src/client.ts';
 import type { RoomView } from './net.ts';
 import { useT } from './i18n.ts';
 
@@ -141,7 +141,7 @@ export function ShareResult({ room, onClose }: { room: RoomView; onClose: () => 
     const me = r.rows.find((x) => x.id === room.you);
     const mvp = r.rows[0];
     const L = {
-      title: tx(GAMES[r.gameId].name),
+      title: tx(GAME_META[r.gameId].name),
       you: me ? t('srYou', me.rank, r.rows.length) : null,
       mvp: t('srMvp', mvp.name),
       cta: t('srCta'),

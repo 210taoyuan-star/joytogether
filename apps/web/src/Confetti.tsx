@@ -1,6 +1,6 @@
 // 遊戲結束時撒彩帶：彩色紙片混著小圖樣從上往下飄，約 4 秒後自己消失。系統設定「減少動態效果」時不顯示。
 import { useEffect, useMemo, useState } from 'react';
-import { CONFETTI_ICONS } from '../../../packages/game-rules/src/index.ts';
+import { CONFETTI_ICONS } from '../../../packages/game-rules/src/client.ts';
 
 const COLORS = ['#ff6b6b', '#ffd166', '#06d6a0', '#4cc9f0', '#b388eb', '#ff9f1c'];
 
