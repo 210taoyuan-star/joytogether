@@ -18,6 +18,8 @@ import { energyTower } from './energyTower.ts';
 import { jokes, listen } from './wave4.ts';
 import { kidsPics } from './kids.ts';
 import { speakPics } from './adult.ts';
+import { bibleVerse, classicalQuiz, treasureQuiz, logicQuiz } from './quizzes2.ts';
+export { bibleVerse, classicalQuiz, treasureQuiz, logicQuiz, VERSE_QS, CLASSICAL_QS, TREASURE_QS, makeLogic } from './quizzes2.ts';
 export { speakPics, SPEAK_WORDS, SPEAK_SENTENCES, SPEAK_CATEGORIES, SPEAK_YESNO, SPEAK_CATS, SPEAK_CAT_NAMES, type SpeakCat } from './adult.ts';
 export { kidsPics, KIDS_QUESTIONS, KIDS_CATS, KIDS_CAT_NAMES, type KidsCat, type KidsQ } from './kids.ts';
 export { jokes, listen, JOKES, randomJoke, FEELINGS, LISTEN_TOPICS, LISTEN_QUIZ, type Joke } from './wave4.ts';
@@ -53,7 +55,7 @@ export { praise, gratitude, faith, spectrum, guessNumber, wheel, commonGround, a
 export const GAMES: Record<GameId, GameDef> = {
   commonGround, guessNumber, wheel, aiQuiz,
   majority, whoMost, twoTruths, estimate, caption, story, knowMe, values, pairs, festQuiz, couple, dateDice, praise, gratitude, faith, spectrum,
-  heartCards, timeMachine, love36, newYear, lifeChoices, dailyLove, loveConnect, ourFuture, happiness, geoQuiz, wordQuiz, idiomQuiz, animalQuiz, emojiQuiz, bibleWho, mathRush, undercover, taboo, charades, hotPotato, auction, bingo, clueHunt, tycoon, lifeTown, energyTower, jokes, listen, kidsPics, speakPics,
+  heartCards, timeMachine, love36, newYear, lifeChoices, dailyLove, loveConnect, ourFuture, happiness, geoQuiz, wordQuiz, idiomQuiz, animalQuiz, emojiQuiz, bibleWho, mathRush, undercover, taboo, charades, hotPotato, auction, bingo, clueHunt, tycoon, lifeTown, energyTower, jokes, listen, kidsPics, speakPics, bibleVerse, classicalQuiz, treasureQuiz, logicQuiz,
 };
 
 export { GAME_GROUPS } from './groups.ts';

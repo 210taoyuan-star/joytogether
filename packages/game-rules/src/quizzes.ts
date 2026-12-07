@@ -82,7 +82,7 @@ export function quizGame(spec: QuizSpec) {
   });
 }
 
-const Q = (q: Text, options: Text[], answer: number, explain?: Text): QuizQ => ({ q, options, answer, explain });
+export const Q = (q: Text, options: Text[], answer: number, explain?: Text): QuizQ => ({ q, options, answer, explain });
 
 /* ================= 題庫 ================= */
 

@@ -244,6 +244,26 @@ export const HOW_TO: Record<GameId, HowStep[]> = {
     { icon: '👂', text: { zh: '用故事表達，大家用心聽', en: 'Tell a story while others listen' } },
     { icon: '💛', text: { zh: '猜猜他的感受', en: 'Guess the feeling' } },
   ],
+  bibleVerse: [
+    { icon: '🕯️', text: { zh: '看一節少了一個詞的經文', en: 'Read a verse with a missing word' } },
+    { icon: '👆', text: { zh: '選出正確的詞', en: 'Pick the right word' } },
+    { icon: '📖', text: { zh: '看章節出處，一起念一次', en: 'See the reference and read it together' } },
+  ],
+  classicalQuiz: [
+    { icon: '🎻', text: { zh: '看一題古典音樂小知識', en: 'Read a classical music question' } },
+    { icon: '👆', text: { zh: '選出答案', en: 'Pick an answer' } },
+    { icon: '🎼', text: { zh: '看解說，邊聊邊認識', en: 'Learn a fact and chat about it' } },
+  ],
+  treasureQuiz: [
+    { icon: '🏺', text: { zh: '看一件故宮國寶的題目', en: 'Read about a museum treasure' } },
+    { icon: '👆', text: { zh: '選出答案', en: 'Pick an answer' } },
+    { icon: '✨', text: { zh: '看背後的小故事', en: 'Hear the story behind it' } },
+  ],
+  logicQuiz: [
+    { icon: '🧩', text: { zh: '看一題推理或數列', en: 'See a puzzle or number pattern' } },
+    { icon: '🧠', text: { zh: '動腦想一想再作答', en: 'Think it through and answer' } },
+    { icon: '💡', text: { zh: '看解法，恍然大悟', en: 'See the solution: aha!' } },
+  ],
   kidsPics: [
     { icon: '🔊', text: { zh: '聽題目', en: 'Listen to the question' } },
     { icon: '🖼️', text: { zh: '點一張大圖', en: 'Tap a big picture' } },

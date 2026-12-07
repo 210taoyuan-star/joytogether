@@ -36,6 +36,10 @@ const GAME_VIEWS: Record<GameId, (p: GameProps) => ReactNode> = {
   jokes: PartyGame,
   kidsPics: PartyGame,
   speakPics: PartyGame,
+  bibleVerse: PartyGame,
+  classicalQuiz: PartyGame,
+  treasureQuiz: PartyGame,
+  logicQuiz: PartyGame,
   listen: PartyGame,
   story: PartyGame,
   knowMe: PartyGame,
@@ -867,6 +871,10 @@ function GameOptions({ conn, room }: { conn: Conn; room: RoomView }) {
     case 'animalQuiz':
     case 'emojiQuiz':
     case 'bibleWho':
+    case 'bibleVerse':
+    case 'classicalQuiz':
+    case 'treasureQuiz':
+    case 'logicQuiz':
       return chips(t('optRounds'), 'rounds', [[5, '5'], [10, '10'], [15, '15']], 10);
     case 'mathRush':
       return chips(t('optRounds'), 'rounds', [[5, '5'], [10, '10'], [15, '15'], [20, '20']], 10);
