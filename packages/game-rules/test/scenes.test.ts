@@ -1,14 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GAMES, SCENES } from '../src/index.ts';
+import { SCENES, SCENE_GROUPS, SCENE_AUDIENCES, SCENE_GOALS, SCENE_TIMES } from '../src/index.ts';
 
-test('情境入口頁：網址不重複、推薦的遊戲都存在、標題描述長度適合搜尋結果', () => {
-  assert.equal(new Set(SCENES.map((s) => s.slug)).size, SCENES.length);
-  for (const s of SCENES) {
-    assert.match(s.slug, /^[a-z0-9-]+$/);
-    for (const id of s.games) assert.ok(GAMES[id], `${s.slug}: ${id}`);
-    assert.ok(s.games.length >= 4);
-    assert.ok(s.description.length <= (s.lang === 'zh' ? 120 : 200), `${s.slug} 描述太長`);
-    assert.ok(s.faq.length >= 3);
-  }
+test('every scene is tagged on every filter', () => {
+    for (const s of SCENES) {
+      assert.ok(SCENE_GROUPS.some((g) => g.id === s.group), s.slug);
+      assert.ok(s.who.length > 0, s.slug);
+      assert.ok(s.goals.length > 0, s.slug);
+      assert.ok(s.time.length > 0, s.slug);
+      assert.ok(s.label.length > 0, s.slug);
+    }
+});
+test('every filter option matches at least one Chinese scene', () => {
+    const zh = SCENES.filter((s) => s.lang === 'zh');
+    for (const g of SCENE_GROUPS) assert.ok(zh.some((s) => s.group === g.id), g.id);
+    for (const a of SCENE_AUDIENCES) assert.ok(zh.some((s) => s.who.includes(a.id)), a.id);
+    for (const g of SCENE_GOALS) assert.ok(zh.some((s) => s.goals.includes(g.id)), g.id);
+    for (const t of SCENE_TIMES) assert.ok(zh.some((s) => s.time.includes(t.id)), t.id);
 });

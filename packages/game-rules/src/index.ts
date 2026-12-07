@@ -23,7 +23,7 @@ export { kidsPics, KIDS_QUESTIONS, KIDS_CATS, KIDS_CAT_NAMES, type KidsCat, type
 export { jokes, listen, JOKES, randomJoke, FEELINGS, LISTEN_TOPICS, LISTEN_QUIZ, type Joke } from './wave4.ts';
 export { GAME_ICONS, CONFETTI_ICONS } from './icons.ts';
 export { GAME_PURPOSE, MODE_NAMES, MODE_ICONS, type PlayMode, type Purpose } from './purpose.ts';
-export { SCENES, type Scene } from './scenes.ts';
+export { SCENES, SCENE_GROUPS, SCENE_AUDIENCES, SCENE_GOALS, SCENE_TIMES, type SceneTime, type Scene, type SceneGroup, type SceneAudience, type SceneGoal } from './scenes.ts';
 import { caption, couple, dateDice, estimate, festQuiz, knowMe, majority, pairs, story, twoTruths, values, whoMost } from './wave1.ts';
 
 export type { ActResult, Ctx, GameDef, GameId, Lang, PlayerRef, Rng, Text } from './types.ts';

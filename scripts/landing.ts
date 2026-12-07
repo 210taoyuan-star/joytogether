@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GAMES, GAME_ICONS, GAME_MINUTES, SCENES, type Scene } from '../packages/game-rules/src/index.ts';
+import { GAMES, GAME_ICONS, GAME_MINUTES, SCENES, SCENE_GROUPS, SCENE_AUDIENCES, SCENE_GOALS, SCENE_TIMES, type Scene } from '../packages/game-rules/src/index.ts';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const OUT = path.join(ROOT, 'dist', 'scenes');
@@ -76,7 +76,7 @@ ${games}
 <h2>${t('常見問題', 'FAQ')}</h2>
 ${s.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('\n')}
 <p style="text-align:center;margin:30px 0"><a class="cta" href="/">${t('下次聚會換你當主揪 →', 'Host the next party →')}</a></p>
-${others.length ? `<h2>${t('其他情境', 'Other ideas')}</h2><div class="more">${others.map((o) => `<a href="/scenes/${o.slug}/">${esc(o.h1.split('：')[0].split(':')[0])}</a>`).join('')}</div>` : ''}
+${others.length ? `<h2>${t('其他情境', 'Other ideas')}</h2><div class="more">${others.map((o) => `<a href="/scenes/${o.slug}/">${esc(o.label)}</a>`).join('')}</div>` : ''}
 <footer>© JoyTogether・${t('免下載，打開就能玩', 'No download, just play')}</footer>
 </div>
 </body>
@@ -84,13 +84,27 @@ ${others.length ? `<h2>${t('其他情境', 'Other ideas')}</h2><div class="more"
 `;
 }
 
+function tagLine(s: Scene): string {
+  const pick = <T extends { id: string; icon: string; name: { zh: string; en: string } }>(list: T[], ids: string[]) =>
+    list.filter((x) => ids.includes(x.id)).map((x) => `${x.icon} ${x.name[s.lang]}`);
+  return [...pick(SCENE_AUDIENCES, s.who), ...pick(SCENE_GOALS, s.goals), ...pick(SCENE_TIMES, s.time)].map(esc).join('・');
+}
+
 function index(): string {
-  const list = SCENES.map((s) => `<a href="/scenes/${s.slug}/">${esc(s.h1.split('：')[0].split(':')[0])}</a>`).join('');
+  const zh = SCENES.filter((s) => s.lang === 'zh');
+  const sections = SCENE_GROUPS.map((g) => {
+    const list = zh.filter((s) => s.group === g.id);
+    if (!list.length) return '';
+    return `<h2>${g.icon} ${esc(g.name.zh)}</h2><div class="games">${list.map((s) => `<a class="game" href="/scenes/${s.slug}/" style="text-decoration:none"><h3>${esc(s.label)}</h3><p>${esc(s.h1.split('：')[1] ?? '')}</p><div class="meta">${tagLine(s)}</div></a>`).join('')}</div>`;
+  }).join('\n');
+  const en = SCENES.filter((s) => s.lang === 'en').map((s) => `<a href="/scenes/${s.slug}/">${esc(s.label)}</a>`).join('');
   return `<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>聚會遊戲情境推薦 - JoyTogether</title><meta name="description" content="尾牙、團建、家庭聚會、情侶約會、朋友聚會的免下載手機遊戲推薦。">
+<title>聚會遊戲情境推薦：依人數、對象、效果、時間挑 - JoyTogether</title><meta name="description" content="2 人約會到 200 人尾牙，依人數、對象、想要的效果和時間挑免下載手機遊戲。">
 <style>${CSS}</style></head><body><div class="wrap"><header><a class="brand" href="/">${LOGO}JoyTogether</a></header>
-<section class="hero"><h1>找適合你場合的聚會遊戲</h1><p>免下載，手機掃碼就能一起玩。</p><a class="cta" href="/">免費開一場 →</a></section>
-<div class="more">${list}</div><footer>© JoyTogether</footer></div></body></html>`;
+<section class="hero"><h1>找適合你場合的聚會遊戲</h1><p>依人數分類，每個場合都標了適合的對象、效果和時間。在首頁也可以直接用條件篩選。</p><a class="cta" href="/">免費開一場 →</a></section>
+${sections}
+${en ? `<h2>🌐 English</h2><div class="more">${en}</div>` : ''}
+<footer>© JoyTogether</footer></div></body></html>`;
 }
 
 for (const s of SCENES) {

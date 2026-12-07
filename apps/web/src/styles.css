@@ -663,6 +663,10 @@ select { width: 100%; min-height: 48px; font: inherit; font-size: 17px; color: v
 .speakonly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* 首頁情境推薦 */
-.scenelinks .chips { margin: 8px 0 10px; }
+.scenelinks .chips { margin: 6px 0 10px; }
+.scenerowtitle { font-weight: 700; font-size: .95rem; margin-top: 10px; }
+.scenelinks .scenerow .chip { padding: 6px 12px; font-size: .92rem; }
+.sceneresult { border-top: 2px dashed var(--line); margin-top: 12px; padding-top: 4px; }
+.scenelinks a.scenechip { display: inline-flex; align-items: center; border-color: var(--teal); font-weight: 700; }
 .scenelinks a.chip { text-decoration: none; color: inherit; }
 a.suggestlink { text-align: center; }

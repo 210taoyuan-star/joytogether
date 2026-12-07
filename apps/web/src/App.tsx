@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, KIDS_CAT_NAMES, SPEAK_CAT_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, SCENES, MODE_NAMES, MODE_ICONS, type PlayMode, type Text, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
+import { GAME_META, GAME_GROUPS, GAME_MINUTES, LENGTH_NAMES, NO_FILTER, filterGames, type GameFilter, type LengthFilter, AI_CATEGORY_NAMES, KIDS_CAT_NAMES, SPEAK_CAT_NAMES, TRIVIA_PACK_NAMES, PRAISE_PACK_NAMES, GRATITUDE_PACK_NAMES, CLUE_DECK_NAMES, GAME_ICONS, GAME_PURPOSE, SCENES, SCENE_GROUPS, SCENE_AUDIENCES, SCENE_GOALS, SCENE_TIMES, MODE_NAMES, MODE_ICONS, type PlayMode, type Text, type GameId, type Lang } from '../../../packages/game-rules/src/client.ts';
 import { VoiceReader, VoiceToggle } from './Voice.tsx';
 import { LangCtx, initialLang, saveLang, useT } from './i18n.ts';
 import { useConnection, type Conn, type RoomView } from './net.ts';
@@ -501,18 +501,42 @@ function Lobby({ conn, room, isHost }: { conn: Conn; room: RoomView; isHost: boo
 }
 
 /** 倒數計時：伺服器給剩下的毫秒，畫面每秒更新；時間到由伺服器結束這一場。 */
-/** 首頁的情境推薦：尾牙、團康、教會、家族聚會…各有一頁推薦遊戲。 */
+/** 首頁的情境挑選：選人數、對象、預計效果、時間，下面列出符合的情境頁。每排再點一次取消。 */
+type SceneFilter = { group?: string; who?: string; goal?: string; time?: string };
 function SceneLinks() {
   const { t, lang } = useT();
-  const list = SCENES.filter((s) => s.lang === lang);
+  const [f, setF] = useState<SceneFilter>({});
+  const all = SCENES.filter((s) => s.lang === lang);
+  const score = (s: (typeof all)[number]) =>
+    (f.group && s.group !== f.group ? 1 : 0) + (f.who && !s.who.includes(f.who as never) ? 1 : 0) +
+    (f.goal && !s.goals.includes(f.goal as never) ? 1 : 0) + (f.time && !s.time.includes(f.time as never) ? 1 : 0);
+  const exact = all.filter((s) => score(s) === 0);
+  const near = exact.length ? [] : all.filter((s) => score(s) === 1);
+  const rows: { key: keyof SceneFilter; title: string; opts: { id: string; icon: string; name: Text }[] }[] = [
+    { key: 'group', title: t('scenesBySize'), opts: SCENE_GROUPS },
+    { key: 'who', title: t('scenesByWho'), opts: SCENE_AUDIENCES },
+    { key: 'goal', title: t('scenesByGoal'), opts: SCENE_GOALS },
+    { key: 'time', title: t('scenesByTime'), opts: SCENE_TIMES },
+  ];
+  const link = (s: (typeof all)[number]) => <a key={s.slug} className="chip scenechip" href={`/scenes/${s.slug}/`}>{s.label}</a>;
   return (
     <section className="card scenelinks">
       <h2>🎯 {t('scenesTitle')}</h2>
       <p className="muted small">{t('scenesHint')}</p>
-      <div className="chips">
-        {list.map((s) => (
-          <a key={s.slug} className="chip" href={`/scenes/${s.slug}/`}>{s.h1.split('：')[0].split(':')[0]}</a>
-        ))}
+      {rows.map((r) => (
+        <div key={r.key} className="scenerow">
+          <div className="scenerowtitle">{r.title}</div>
+          <div className="chips">
+            {r.opts.map((o) => {
+              const on = f[r.key] === o.id;
+              return <button key={o.id} className={`chip ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => setF({ ...f, [r.key]: on ? undefined : o.id })}>{o.icon} {o.name[lang]}</button>;
+            })}
+          </div>
+        </div>
+      ))}
+      <div className="sceneresult">
+        <div className="scenerowtitle">👉 {exact.length ? t('scenesMatch') : t('scenesNear')}</div>
+        <div className="chips">{(exact.length ? exact : near.length ? near : all).map(link)}</div>
       </div>
       <a className="link" href="/scenes/">{t('scenesAll')} →</a>
     </section>

@@ -2,9 +2,54 @@
 // 建置時由 scripts/landing.ts 產生靜態 HTML（搜尋引擎讀得到），伺服器的 sitemap.xml 也用這份清單。
 import type { GameId } from './types.ts';
 
+/** 依人數分組，首頁和 /scenes/ 總覽都照這個順序排。 */
+export type SceneGroup = 'duo' | 'small' | 'mid' | 'large';
+export const SCENE_GROUPS: { id: SceneGroup; icon: string; name: { zh: string; en: string } }[] = [
+  { id: 'duo', icon: '👫', name: { zh: '2–4 人', en: '2–4 people' } },
+  { id: 'small', icon: '🙌', name: { zh: '5–15 人・小團體', en: '5–15 · small group' } },
+  { id: 'mid', icon: '🚌', name: { zh: '15–50 人・中型團體', en: '15–50 · mid-size group' } },
+  { id: 'large', icon: '🎤', name: { zh: '50 人以上・大型活動', en: '50+ · big event' } },
+];
+
+/** 跟誰玩：一個情境可以有好幾種對象。 */
+export type SceneAudience = 'coworkers' | 'family' | 'friends' | 'couple' | 'kids' | 'elders' | 'community';
+export const SCENE_AUDIENCES: { id: SceneAudience; icon: string; name: { zh: string; en: string } }[] = [
+  { id: 'coworkers', icon: '💼', name: { zh: '同事', en: 'Coworkers' } },
+  { id: 'family', icon: '🏠', name: { zh: '家人', en: 'Family' } },
+  { id: 'friends', icon: '🥂', name: { zh: '朋友同學', en: 'Friends' } },
+  { id: 'couple', icon: '💑', name: { zh: '情侶', en: 'Couples' } },
+  { id: 'kids', icon: '🧒', name: { zh: '小朋友', en: 'Kids' } },
+  { id: 'elders', icon: '👵', name: { zh: '長輩', en: 'Seniors' } },
+  { id: 'community', icon: '⛪', name: { zh: '教會・社區・學校', en: 'Church, community, school' } },
+];
+
+/** 預計效果：想讓這場活動達到什麼。 */
+export type SceneGoal = 'icebreak' | 'hype' | 'teamwork' | 'closer' | 'learn';
+export const SCENE_GOALS: { id: SceneGoal; icon: string; name: { zh: string; en: string } }[] = [
+  { id: 'icebreak', icon: '🧊', name: { zh: '破冰認識', en: 'Break the ice' } },
+  { id: 'hype', icon: '🔥', name: { zh: '炒熱氣氛', en: 'Liven it up' } },
+  { id: 'teamwork', icon: '🤝', name: { zh: '團隊合作', en: 'Teamwork' } },
+  { id: 'closer', icon: '💬', name: { zh: '拉近感情', en: 'Get closer' } },
+  { id: 'learn', icon: '🧠', name: { zh: '動腦學習', en: 'Learn & think' } },
+];
+
+/** 有多少時間：空檔幾分鐘、半小時、還是一整段活動。 */
+export type SceneTime = 'short' | 'mid' | 'long';
+export const SCENE_TIMES: { id: SceneTime; icon: string; name: { zh: string; en: string } }[] = [
+  { id: 'short', icon: '⏱️', name: { zh: '10 分鐘內', en: 'Under 10 min' } },
+  { id: 'mid', icon: '⏳', name: { zh: '半小時左右', en: 'About 30 min' } },
+  { id: 'long', icon: '🕐', name: { zh: '1 小時以上', en: '1 hour+' } },
+];
+
 export interface Scene {
   slug: string;
   lang: 'zh' | 'en';
+  group: SceneGroup;
+  who: SceneAudience[];
+  goals: SceneGoal[];
+  time: SceneTime[];
+  /** 按鈕上的短名稱。 */
+  label: string;
   title: string;
   /** 搜尋結果下方那段描述，150 字內。 */
   description: string;
@@ -23,7 +68,7 @@ const COMMON_FAQ_ZH = [
 
 export const SCENES: Scene[] = [
   {
-    slug: 'weiya-icebreaker', lang: 'zh',
+    slug: 'weiya-icebreaker', lang: 'zh', group: 'large', who: ['coworkers'], goals: ['icebreak', 'hype'], time: ['short', 'mid'], label: '尾牙春酒',
     title: '尾牙破冰遊戲推薦｜免下載、手機掃碼就能玩 - JoyTogether',
     description: '尾牙、春酒冷場怎麼辦？主持人開一場、同事手機掃 QR 碼就能加入。找人賓果、誰是臥底、價值拍賣會等破冰遊戲，5 分鐘炒熱全場。',
     h1: '尾牙破冰遊戲：手機掃一下，全場馬上熱起來',
@@ -33,7 +78,7 @@ export const SCENES: Scene[] = [
     faq: [...COMMON_FAQ_ZH, { q: '可以多少人一起玩？', a: '依遊戲不同，2 人到 200 人都有；找人賓果、共同點破冰最多 200 人。' }],
   },
   {
-    slug: 'team-building-10-plus', lang: 'zh',
+    slug: 'team-building-10-plus', lang: 'zh', group: 'mid', who: ['coworkers'], goals: ['teamwork', 'icebreak'], time: ['mid', 'long'], label: '團隊建立',
     title: '10 人以上團建遊戲｜分隊合作、手機就能玩 - JoyTogether',
     description: '10 人以上的團隊建立活動推薦：能量塔爭奪戰分隊策略、線索尋寶、多數決、誰是臥底。手機掃碼加入，主持人一台手機就能控場。',
     h1: '10 人以上團建遊戲：分隊、合作、討論一次到位',
@@ -43,7 +88,7 @@ export const SCENES: Scene[] = [
     faq: [...COMMON_FAQ_ZH, { q: '適合線上會議嗎？', a: '可以。把房號或連結貼到會議聊天室，大家用手機或電腦加入即可。' }],
   },
   {
-    slug: 'no-download-party-games', lang: 'zh',
+    slug: 'no-download-party-games', lang: 'zh', group: 'small', who: ['friends'], goals: ['hype', 'closer'], time: ['mid', 'long'], label: '朋友聚會',
     title: '不用下載的聚會網頁遊戲｜打開手機就能玩 - JoyTogether',
     description: '朋友聚會、家庭聚餐、同學會不知道玩什麼？JoyTogether 免下載、手機掃碼就能一起玩：商業大亨、人生小鎮、禁忌詞挑戰、比手畫腳、轉盤真心話。',
     h1: '不用下載的聚會網頁遊戲：打開手機就能一起玩',
@@ -53,7 +98,7 @@ export const SCENES: Scene[] = [
     faq: COMMON_FAQ_ZH,
   },
   {
-    slug: 'family-gathering-games', lang: 'zh',
+    slug: 'family-gathering-games', lang: 'zh', group: 'small', who: ['family', 'elders', 'kids'], goals: ['closer', 'hype'], time: ['mid', 'long'], label: '家族聚會・過年',
     title: '家庭聚會遊戲｜過年、長輩小孩都能玩 - JoyTogether',
     description: '過年圍爐、家庭聚餐的親子遊戲：家人懂我嗎、新年挑戰王、節慶問答、聖誕線索尋寶。手機掃碼就能玩，長輩也上手。',
     h1: '家庭聚會遊戲：長輩、小孩一起玩',
@@ -63,7 +108,7 @@ export const SCENES: Scene[] = [
     faq: COMMON_FAQ_ZH,
   },
   {
-    slug: 'couple-date-games', lang: 'zh',
+    slug: 'couple-date-games', lang: 'zh', group: 'duo', who: ['couple'], goals: ['closer'], time: ['mid', 'long'], label: '情侶約會',
     title: '情侶約會遊戲｜增進感情的雙人問答 - JoyTogether',
     description: '情侶、夫妻的雙人遊戲：愛的 36 個問題、默契大考驗、我們的未來、約會骰子。打開手機就能玩，聊出平常沒聊過的話題。',
     h1: '情侶約會遊戲：兩個人也能玩得很深',
@@ -73,7 +118,7 @@ export const SCENES: Scene[] = [
     faq: COMMON_FAQ_ZH,
   },
   {
-    slug: 'church-icebreaker-games', lang: 'zh',
+    slug: 'church-icebreaker-games', lang: 'zh', group: 'small', who: ['community'], goals: ['icebreak', 'closer'], time: ['short', 'mid'], label: '教會小組破冰',
     title: '教會破冰遊戲｜小組、團契、主日學都適合 - JoyTogether',
     description: '教會小組、團契、青年聚會的破冰遊戲：讚美時光、數算恩典、信心大考驗、聖經人物猜猜看。手機掃碼加入，帶出彼此鼓勵與分享。',
     h1: '教會破冰遊戲：玩得開心，也彼此造就',
@@ -83,7 +128,7 @@ export const SCENES: Scene[] = [
     faq: [...COMMON_FAQ_ZH, { q: '慕道友或第一次來的人也能玩嗎？', a: '可以。題目從生活話題開始，聖經題都附出處和解說，答錯不會被點名。' }],
   },
   {
-    slug: 'group-games', lang: 'zh',
+    slug: 'group-games', lang: 'zh', group: 'mid', who: ['kids', 'community', 'friends'], goals: ['hype', 'teamwork'], time: ['mid', 'long'], label: '團康活動',
     title: '團康遊戲推薦｜營隊、班級、社團手機就能玩 - JoyTogether',
     description: '團康活動不用準備道具：比手畫腳、禁忌詞挑戰、燙手山芋、誰是臥底、找人賓果。主持人一支手機控場，大家掃碼加入，分隊、計分自動完成。',
     h1: '團康遊戲：不用道具，一支手機帶全場',
@@ -93,7 +138,7 @@ export const SCENES: Scene[] = [
     faq: [...COMMON_FAQ_ZH, { q: '小朋友可以玩嗎？', a: '可以。動物猜猜樂、表情符號猜謎、數學快手都適合國小以上，內容都經過篩選。' }],
   },
   {
-    slug: 'dinner-table-games', lang: 'zh',
+    slug: 'dinner-table-games', lang: 'zh', group: 'small', who: ['family', 'friends'], goals: ['closer', 'hype'], time: ['short'], label: '餐桌小遊戲',
     title: '餐桌小遊戲｜吃飯聊天不冷場 - JoyTogether',
     description: '聚餐、家庭晚餐、等上菜時玩的餐桌小遊戲：幸運大轉盤、真心話卡片、多數派預言、估估看。坐著就能玩，3 到 10 分鐘一場。',
     h1: '餐桌小遊戲：等上菜的時間也能聊開',
@@ -103,7 +148,7 @@ export const SCENES: Scene[] = [
     faq: COMMON_FAQ_ZH,
   },
   {
-    slug: 'class-reunion-games', lang: 'zh',
+    slug: 'class-reunion-games', lang: 'zh', group: 'mid', who: ['friends'], goals: ['closer', 'icebreak'], time: ['mid', 'long'], label: '同學會',
     title: '同學會遊戲｜多年不見也能馬上聊開 - JoyTogether',
     description: '同學會破冰遊戲：共同點破冰、二真一假、誰最可能、人生選擇模擬器。用手機掃碼加入，聊近況、回憶當年，不再只有寒暄。',
     h1: '同學會遊戲：從「你現在在做什麼」聊到「當年那件事」',
@@ -113,7 +158,7 @@ export const SCENES: Scene[] = [
     faq: COMMON_FAQ_ZH,
   },
   {
-    slug: 'tour-group-games', lang: 'zh',
+    slug: 'tour-group-games', lang: 'zh', group: 'mid', who: ['elders', 'friends', 'family'], goals: ['icebreak', 'hype'], time: ['mid', 'long'], label: '旅遊・遊覽車',
     title: '旅遊團遊戲｜遊覽車上、等候時手機就能玩 - JoyTogether',
     description: '旅遊團、遊覽車、員工旅遊的團康遊戲：地理達人、共同點破冰、找人賓果、估估看。領隊開一場，團員手機掃碼加入，坐著就能玩。',
     h1: '旅遊團遊戲：車程再長也不無聊',
@@ -123,7 +168,7 @@ export const SCENES: Scene[] = [
     faq: [...COMMON_FAQ_ZH, { q: '車上訊號不好可以玩嗎？', a: '需要網路。斷線後重新打開連結就能回到同一個房間。' }],
   },
   {
-    slug: 'preschool-kids-games', lang: 'zh',
+    slug: 'preschool-kids-games', lang: 'zh', group: 'duo', who: ['kids', 'family'], goals: ['learn', 'closer'], time: ['short'], label: '幼兒親子',
     title: '幼兒親子遊戲｜不識字也能玩的看圖遊戲 - JoyTogether',
     description: '給 3–6 歲還不識字的小朋友：小小看圖王用大圖和語音朗讀，認識動物、顏色、形狀、數數和生活好習慣。爸媽、阿公阿嬤一支手機陪孩子玩。',
     h1: '幼兒親子遊戲：看圖、聽聲音，不識字也能玩',
@@ -133,7 +178,7 @@ export const SCENES: Scene[] = [
     faq: [...COMMON_FAQ_ZH, { q: '幾歲可以玩？', a: '「小小看圖王」適合約 3–6 歲；需要大人在旁邊陪著操作手機。' }],
   },
   {
-    slug: 'community-event-icebreaker', lang: 'zh',
+    slug: 'community-event-icebreaker', lang: 'zh', group: 'large', who: ['community', 'elders', 'kids'], goals: ['icebreak', 'hype'], time: ['short', 'mid'], label: '社區活動熱場',
     title: '社區活動熱場遊戲｜里民、長輩、親子都能玩 - JoyTogether',
     description: '社區活動、里民大會、社區節慶的熱場遊戲：找人賓果、共同點破冰、估估看、幸運大轉盤。手機掃碼加入，長輩可開朗讀，小朋友有看圖題，全場一起熱起來。',
     h1: '社區活動熱場：老老少少一起玩',
@@ -143,7 +188,7 @@ export const SCENES: Scene[] = [
     faq: [...COMMON_FAQ_ZH, { q: '長輩不太會用手機怎麼辦？', a: '可以兩三人共用一支手機，或打開「朗讀」讓題目念出來；選項都很大，點一下就好。' }],
   },
   {
-    slug: 'sports-day-warmup-games', lang: 'zh',
+    slug: 'sports-day-warmup-games', lang: 'zh', group: 'large', who: ['kids', 'community', 'coworkers'], goals: ['hype', 'teamwork'], time: ['short'], label: '運動會暖場',
     title: '運動會暖場遊戲｜開幕前、休息時間手機就能玩 - JoyTogether',
     description: '運動會、園遊會開幕前和中場休息的暖場遊戲：燙手山芋、數學快手、能量塔爭奪戰分隊對抗、比手畫腳。各隊用手機掃碼加入，司令台投影 QR 碼。',
     h1: '運動會暖場遊戲：比賽還沒開始，氣氛先熱起來',
@@ -153,7 +198,7 @@ export const SCENES: Scene[] = [
     faq: [...COMMON_FAQ_ZH, { q: '戶外網路不好怎麼辦？', a: '需要網路才能玩；斷線後重新打開連結就能回到同一個房間。' }],
   },
   {
-    slug: 'party-games-no-download', lang: 'en',
+    slug: 'party-games-no-download', lang: 'en', group: 'small', who: ['friends', 'family'], goals: ['hype', 'closer'], time: ['mid', 'long'], label: 'Party games',
     title: 'Party Games With No Download – Scan a QR Code and Play | JoyTogether',
     description: 'Browser party games for groups: no app needed. The host opens a room, everyone scans a QR code. Icebreakers, team strategy, trivia and couple games in English and Chinese.',
     h1: 'Party games with no download: scan and play',
